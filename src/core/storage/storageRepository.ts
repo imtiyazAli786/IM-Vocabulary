@@ -7678,6 +7678,84 @@ export interface UserStats {
 type StorageListener = () => void;
 const listeners: Set<StorageListener> = new Set();
 
+const MAX_BACKUP_BYTES = 10 * 1024 * 1024; // 10 MB safety cap
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function withWriteLock<T>(task: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(task, task);
+  writeQueue = next.catch(() => {});
+  return next;
+}
+
+function cloneSeedWords(): Word[] {
+  return SEED_WORDS.map((w) => ({ ...w }));
+}
+
+function cloneSeedSentences(): UserSentence[] {
+  return SEED_SENTENCES.map((s) => ({ ...s }));
+}
+
+function syncWordToCloud(word: Word): void {
+  import('../sync/firebaseSyncService')
+    .then(({ firebaseSync }) => {
+      firebaseSync.syncWord(word).catch(() => {});
+    })
+    .catch(() => {});
+}
+
+function syncSentenceToCloud(sentence: UserSentence): void {
+  import('../sync/firebaseSyncService')
+    .then(({ firebaseSync }) => {
+      firebaseSync.syncSentence(sentence).catch(() => {});
+    })
+    .catch(() => {});
+}
+
+function deleteSentenceFromCloud(id: string): void {
+  import('../sync/firebaseSyncService')
+    .then(({ firebaseSync }) => {
+      firebaseSync.deleteSentence(id).catch(() => {});
+    })
+    .catch(() => {});
+}
+
+export interface LexiCardBackup {
+  version: 1;
+  exportedAt: string;
+  words: Word[];
+  sentences: UserSentence[];
+  stats: UserStats;
+}
+
+export interface BackupImportResult {
+  wordsMerged: number;
+  sentencesMerged: number;
+}
+
+function isValidWordRecord(item: unknown): item is Word {
+  if (!item || typeof item !== 'object') return false;
+  const w = item as Record<string, unknown>;
+  return (
+    typeof w.id === 'string' &&
+    w.id.trim().length > 0 &&
+    typeof w.english === 'string' &&
+    w.english.trim().length > 0 &&
+    typeof w.urduMeaning === 'string'
+  );
+}
+
+function isValidSentenceRecord(item: unknown): item is UserSentence {
+  if (!item || typeof item !== 'object') return false;
+  const s = item as Record<string, unknown>;
+  return (
+    typeof s.id === 'string' &&
+    s.id.trim().length > 0 &&
+    typeof s.english === 'string' &&
+    s.english.trim().length > 0 &&
+    typeof s.urduMeaning === 'string'
+  );
+}
+
 function notifyListeners() {
   listeners.forEach((listener) => {
     try {
@@ -7716,23 +7794,24 @@ export class StorageRepository {
           try {
             const oldWords: Word[] = JSON.parse(oldRaw);
             const oldWordMap = new Map(oldWords.map((w) => [w.id, w]));
-            const merged = SEED_WORDS.map((sw) => oldWordMap.get(sw.id) || sw);
+            const merged = SEED_WORDS.map((sw) => oldWordMap.get(sw.id) || { ...sw });
             const seedIds = new Set(SEED_WORDS.map((sw) => sw.id));
             const customWords = oldWords.filter((w) => !seedIds.has(w.id));
             words = [...merged, ...customWords];
           } catch {
-            words = SEED_WORDS;
+            words = cloneSeedWords();
           }
         } else {
-          words = SEED_WORDS;
+          words = cloneSeedWords();
         }
         await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
         return words;
       } else {
-        words = JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        words = Array.isArray(parsed) ? parsed : cloneSeedWords();
         // Ensure all SEED_WORDS exist (in case new seed collections were added)
         const existingIds = new Set(words.map((w) => w.id));
-        const missingSeeds = SEED_WORDS.filter((sw) => !existingIds.has(sw.id));
+        const missingSeeds = SEED_WORDS.filter((sw) => !existingIds.has(sw.id)).map((sw) => ({ ...sw }));
         if (missingSeeds.length > 0) {
           words = [...words, ...missingSeeds];
           await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
@@ -7740,7 +7819,7 @@ export class StorageRepository {
         return words;
       }
     } catch {
-      return SEED_WORDS;
+      return cloneSeedWords();
     }
   }
 
@@ -7750,15 +7829,23 @@ export class StorageRepository {
   }
 
   static async saveWord(word: Word): Promise<void> {
-    const words = await this.getWords();
-    const existingIndex = words.findIndex((w) => w.id === word.id);
-    if (existingIndex >= 0) {
-      words[existingIndex] = { ...word, updatedAt: new Date().toISOString() };
-    } else {
-      words.unshift({ ...word, addedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    }
-    await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
-    notifyListeners();
+    return withWriteLock(async () => {
+      const words = await this.getWords();
+      const nowIso = new Date().toISOString();
+      const existingIndex = words.findIndex((w) => w.id === word.id);
+      const savedWord: Word =
+        existingIndex >= 0
+          ? { ...word, updatedAt: nowIso }
+          : { ...word, addedAt: word.addedAt || nowIso, updatedAt: nowIso };
+      if (existingIndex >= 0) {
+        words[existingIndex] = savedWord;
+      } else {
+        words.unshift(savedWord);
+      }
+      await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
+      notifyListeners();
+      syncWordToCloud(savedWord);
+    });
   }
 
   static async updateWord(word: Word): Promise<void> {
@@ -7766,22 +7853,28 @@ export class StorageRepository {
   }
 
   static async deleteWord(id: string): Promise<void> {
-    const words = await this.getWords();
-    const filtered = words.filter((w) => w.id !== id);
-    await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(filtered));
-    notifyListeners();
+    return withWriteLock(async () => {
+      const words = await this.getWords();
+      const filtered = words.filter((w) => w.id !== id);
+      await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(filtered));
+      notifyListeners();
+    });
   }
 
   static async toggleFavourite(id: string): Promise<Word | null> {
-    const words = await this.getWords();
-    const target = words.find((w) => w.id === id);
-    if (!target) return null;
+    return withWriteLock(async () => {
+      const words = await this.getWords();
+      const target = words.find((w) => w.id === id);
+      if (!target) return null;
 
-    target.isFavourite = !target.isFavourite;
-    target.updatedAt = new Date().toISOString();
-    await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
-    notifyListeners();
-    return target;
+      target.isFavourite = !target.isFavourite;
+      target.updatedAt = new Date().toISOString();
+      target.syncedToCloud = false;
+      await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(words));
+      notifyListeners();
+      syncWordToCloud(target);
+      return target;
+    });
   }
 
   // ===================== SENTENCES =====================
@@ -7790,36 +7883,45 @@ export class StorageRepository {
     try {
       const raw = await AsyncStorage.getItem(KEYS.SENTENCES);
       if (!raw) {
-        await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(SEED_SENTENCES));
-        return SEED_SENTENCES;
+        const seeded = cloneSeedSentences();
+        await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(seeded));
+        return seeded;
       }
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : cloneSeedSentences();
     } catch {
-      return SEED_SENTENCES;
+      return cloneSeedSentences();
     }
   }
 
   static async saveSentence(sentence: UserSentence): Promise<void> {
-    const sentences = await this.getSentences();
-    const existingIndex = sentences.findIndex((s) => s.id === sentence.id);
-    if (existingIndex >= 0) {
-      sentences[existingIndex] = { ...sentence, updatedAt: new Date().toISOString() };
-    } else {
-      sentences.unshift({
-        ...sentence,
-        addedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
-    await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(sentences));
-    notifyListeners();
+    return withWriteLock(async () => {
+      const sentences = await this.getSentences();
+      const nowIso = new Date().toISOString();
+      const existingIndex = sentences.findIndex((s) => s.id === sentence.id);
+      const savedSentence: UserSentence =
+        existingIndex >= 0
+          ? { ...sentence, updatedAt: nowIso }
+          : { ...sentence, addedAt: sentence.addedAt || nowIso, updatedAt: nowIso };
+      if (existingIndex >= 0) {
+        sentences[existingIndex] = savedSentence;
+      } else {
+        sentences.unshift(savedSentence);
+      }
+      await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(sentences));
+      notifyListeners();
+      syncSentenceToCloud(savedSentence);
+    });
   }
 
   static async deleteSentence(id: string): Promise<void> {
-    const sentences = await this.getSentences();
-    const filtered = sentences.filter((s) => s.id !== id);
-    await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(filtered));
-    notifyListeners();
+    return withWriteLock(async () => {
+      const sentences = await this.getSentences();
+      const filtered = sentences.filter((s) => s.id !== id);
+      await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(filtered));
+      notifyListeners();
+      deleteSentenceFromCloud(id);
+    });
   }
 
   // ===================== STATS & STREAK =====================
@@ -7856,40 +7958,170 @@ export class StorageRepository {
   }
 
   static async recordCardSwipe(): Promise<UserStats> {
-    const stats = await this.getStats();
-    const today = new Date().toISOString().split('T')[0];
+    return withWriteLock(async () => {
+      const stats = await this.getStats();
+      const today = new Date().toISOString().split('T')[0];
 
-    stats.totalCardsSwiped += 1;
+      stats.totalCardsSwiped += 1;
 
-    if (stats.lastActiveDate !== today) {
-      const last = new Date(stats.lastActiveDate);
-      const current = new Date(today);
-      const diffDays = Math.round((current.getTime() - last.getTime()) / (1000 * 3600 * 24));
+      if (stats.lastActiveDate !== today) {
+        const last = new Date(stats.lastActiveDate);
+        const current = new Date(today);
+        const diffDays = Math.round((current.getTime() - last.getTime()) / (1000 * 3600 * 24));
 
-      if (diffDays === 1) {
-        stats.streak += 1;
-      } else if (diffDays > 1) {
-        stats.streak = 1;
+        if (diffDays === 1) {
+          stats.streak += 1;
+        } else if (diffDays > 1) {
+          stats.streak = 1;
+        }
+        stats.lastActiveDate = today;
       }
-      stats.lastActiveDate = today;
-    }
 
-    await AsyncStorage.setItem(KEYS.STATS, JSON.stringify(stats));
-    notifyListeners();
+      await AsyncStorage.setItem(KEYS.STATS, JSON.stringify(stats));
+      notifyListeners();
 
-    // Fire-and-forget sync to Firebase Cloud if connected
-    import('../sync/firebaseSyncService')
-      .then(({ firebaseSync }) => {
-        firebaseSync.syncStats(stats).catch(() => {});
-      })
-      .catch(() => {});
+      // Fire-and-forget sync to Firebase Cloud if connected
+      import('../sync/firebaseSyncService')
+        .then(({ firebaseSync }) => {
+          firebaseSync.syncStats(stats).catch(() => {});
+        })
+        .catch(() => {});
 
-    return stats;
+      return stats;
+    });
   }
 
   static async saveStats(stats: UserStats): Promise<void> {
-    await AsyncStorage.setItem(KEYS.STATS, JSON.stringify(stats));
-    notifyListeners();
+    return withWriteLock(async () => {
+      await AsyncStorage.setItem(KEYS.STATS, JSON.stringify(stats));
+      notifyListeners();
+    });
+  }
+
+  // ===================== BACKUP & RESTORE =====================
+
+  static async exportBackupJson(): Promise<string> {
+    const [words, sentences, stats] = await Promise.all([
+      this.getWords(),
+      this.getSentences(),
+      this.getStats(),
+    ]);
+    const payload: LexiCardBackup = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      words,
+      sentences,
+      stats,
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  static async importBackupJson(rawJson: string): Promise<BackupImportResult> {
+    if (typeof rawJson !== 'string' || rawJson.trim().length === 0) {
+      throw new Error('Backup JSON cannot be empty.');
+    }
+    if (rawJson.length > MAX_BACKUP_BYTES) {
+      throw new Error('Backup file exceeds the 10 MB safety limit.');
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      throw new Error('Invalid JSON format. Please check your backup data.');
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('Invalid backup structure.');
+    }
+
+    const backup = parsed as Record<string, unknown>;
+    if (!Array.isArray(backup.words) && !Array.isArray(backup.sentences)) {
+      throw new Error('Backup must contain a "words" or "sentences" array.');
+    }
+
+    const incomingWords = Array.isArray(backup.words)
+      ? backup.words.filter(isValidWordRecord)
+      : [];
+    const incomingSentences = Array.isArray(backup.sentences)
+      ? backup.sentences.filter(isValidSentenceRecord)
+      : [];
+
+    if (Array.isArray(backup.words) && backup.words.length > 0 && incomingWords.length === 0) {
+      throw new Error('No valid word records found in backup.');
+    }
+
+    return withWriteLock(async () => {
+      let wordsMerged = 0;
+      let sentencesMerged = 0;
+
+      if (incomingWords.length > 0) {
+        const currentWords = await this.getWords();
+        const wordMap = new Map(currentWords.map((w) => [w.id, w]));
+        for (const iw of incomingWords) {
+          const existing = wordMap.get(iw.id);
+          if (!existing) {
+            wordMap.set(iw.id, {
+              ...iw,
+              partOfSpeech: iw.partOfSpeech || 'noun',
+              pronunciation: iw.pronunciation || '',
+              exampleSentence: iw.exampleSentence || '',
+              isFavourite: Boolean(iw.isFavourite),
+              repetitions: typeof iw.repetitions === 'number' ? iw.repetitions : 0,
+              easinessFactor: typeof iw.easinessFactor === 'number' ? iw.easinessFactor : 2.5,
+              intervalDays: typeof iw.intervalDays === 'number' ? iw.intervalDays : 1,
+              nextReviewAt: iw.nextReviewAt || new Date().toISOString(),
+              addedAt: iw.addedAt || new Date().toISOString(),
+              updatedAt: iw.updatedAt || new Date().toISOString(),
+              syncedToCloud: false,
+            });
+            wordsMerged += 1;
+          } else if (
+            (iw.repetitions ?? 0) > existing.repetitions ||
+            (iw.updatedAt && existing.updatedAt && iw.updatedAt > existing.updatedAt)
+          ) {
+            wordMap.set(iw.id, { ...existing, ...iw, syncedToCloud: false });
+            wordsMerged += 1;
+          }
+        }
+        await AsyncStorage.setItem(KEYS.WORDS, JSON.stringify(Array.from(wordMap.values())));
+      }
+
+      if (incomingSentences.length > 0) {
+        const currentSentences = await this.getSentences();
+        const sentMap = new Map(currentSentences.map((s) => [s.id, s]));
+        for (const is of incomingSentences) {
+          if (!sentMap.has(is.id)) {
+            sentMap.set(is.id, {
+              ...is,
+              addedAt: is.addedAt || new Date().toISOString(),
+              updatedAt: is.updatedAt || new Date().toISOString(),
+              syncedToCloud: false,
+            });
+            sentencesMerged += 1;
+          }
+        }
+        await AsyncStorage.setItem(KEYS.SENTENCES, JSON.stringify(Array.from(sentMap.values())));
+      }
+
+      if (backup.stats && typeof backup.stats === 'object') {
+        const incomingStats = backup.stats as Partial<UserStats>;
+        const currentStats = await this.getStats();
+        const mergedStats: UserStats = {
+          ...currentStats,
+          streak: Math.max(currentStats.streak, Number(incomingStats.streak) || 1),
+          totalCardsSwiped: Math.max(
+            currentStats.totalCardsSwiped,
+            Number(incomingStats.totalCardsSwiped) || 0
+          ),
+          dailyGoal: Number(incomingStats.dailyGoal) || currentStats.dailyGoal,
+        };
+        await AsyncStorage.setItem(KEYS.STATS, JSON.stringify(mergedStats));
+      }
+
+      notifyListeners();
+      return { wordsMerged, sentencesMerged };
+    });
   }
 
   // ===================== SETTINGS & API KEY & AI PROVIDER =====================

@@ -15,7 +15,7 @@ import {
   TouchableOpacity,
   Animated,
   PanResponder,
-  Dimensions,
+  useWindowDimensions,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +25,6 @@ import { useTheme } from '../core/theme/ThemeContext';
 import { speakEnglish } from '../core/utils/speech';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerWarningHaptic } from '../core/utils/haptics';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 90;
 
 interface WordCardProps {
@@ -43,6 +42,11 @@ export function WordCard({
 }: WordCardProps) {
   const { colors, shadows } = useTheme();
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows]);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const cardWidth = Math.min(windowWidth - 28, 440);
+  const cardHeight = Math.min(windowHeight * 0.65, 540);
+  const windowHeightRef = useRef(windowHeight);
+  windowHeightRef.current = windowHeight;
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -70,7 +74,7 @@ export function WordCard({
           // Swiped UP -> Know it
           triggerSuccessHaptic();
           Animated.timing(panY, {
-            toValue: -SCREEN_HEIGHT * 0.7,
+            toValue: -windowHeightRef.current * 0.7,
             duration: 220,
             useNativeDriver: true,
           }).start(() => {
@@ -82,7 +86,7 @@ export function WordCard({
           // Swiped DOWN -> Review later
           triggerWarningHaptic();
           Animated.timing(panY, {
-            toValue: SCREEN_HEIGHT * 0.7,
+            toValue: windowHeightRef.current * 0.7,
             duration: 220,
             useNativeDriver: true,
           }).start(() => {
@@ -151,6 +155,8 @@ export function WordCard({
       style={[
         styles.cardContainer,
         {
+          width: cardWidth,
+          height: cardHeight,
           transform: [{ translateY: panY }],
         },
       ]}
@@ -302,8 +308,6 @@ export function WordCard({
 const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
   StyleSheet.create({
     cardContainer: {
-      width: Math.min(SCREEN_WIDTH - 28, 440),
-      height: Math.min(SCREEN_HEIGHT * 0.65, 540),
       alignSelf: 'center',
       position: 'relative',
     },

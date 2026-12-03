@@ -39,11 +39,13 @@ export function DeckScreen() {
   const [selectedCategory, setSelectedCategory] = useState<DeckCategory>('all');
   const [stats, setStats] = useState<UserStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [lastSwiped, setLastSwiped] = useState<{ word: Word; prevSM2: any; direction: SwipeDirection } | null>(null);
   const [isAddWordVisible, setIsAddWordVisible] = useState(false);
   const [completedToday, setCompletedToday] = useState(0);
 
   const loadData = useCallback(async () => {
+    setLoadError(null);
     try {
       const [dueWords, userStats] = await Promise.all([
         StorageRepository.getDueWords(),
@@ -52,6 +54,8 @@ export function DeckScreen() {
       setDeck(dueWords);
       setStats(userStats);
       setCurrentIndex(0);
+    } catch {
+      setLoadError('Unable to load your vocabulary deck. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -60,18 +64,26 @@ export function DeckScreen() {
   useEffect(() => {
     loadData();
 
-    // Subscribe to remote real-time deck progress (resuming where you left off on other devices)
+    // Subscribe to remote real-time deck progress (only apply if from today and within bounds)
     let unsubscribeRemote: (() => void) | null = null;
+    const todayStr = new Date().toISOString().split('T')[0];
     firebaseSync.subscribeToRemoteProgress((remote) => {
-      if (typeof remote.currentIndex === 'number' && remote.currentIndex >= 0) {
-        setCurrentIndex((prev) => Math.max(prev, remote.currentIndex));
+      if (
+        remote.lastActiveDate === todayStr &&
+        typeof remote.currentIndex === 'number' &&
+        remote.currentIndex >= 0
+      ) {
+        setCurrentIndex((prev) => {
+          const next = Math.max(prev, remote.currentIndex);
+          return next;
+        });
         if (typeof remote.completedTodayCount === 'number') {
           setCompletedToday((prev) => Math.max(prev, remote.completedTodayCount));
         }
       }
     }).then((unsub) => {
       unsubscribeRemote = unsub;
-    });
+    }).catch(() => {});
 
     const unsubStorage = StorageRepository.subscribe(() => {
       StorageRepository.getStats().then(setStats);
@@ -200,10 +212,12 @@ export function DeckScreen() {
     }
 
     const newIndex = Math.max(0, currentIndex - 1);
+    const newCompleted = Math.max(0, completedToday - 1);
     setCurrentIndex(newIndex);
+    setCompletedToday(newCompleted);
     setLastSwiped(null);
 
-    firebaseSync.syncDeckProgress(newIndex, Math.max(0, completedToday - 1));
+    firebaseSync.syncDeckProgress(newIndex, newCompleted);
   };
 
   const handleToggleFavourite = async (id: string) => {
@@ -282,7 +296,20 @@ export function DeckScreen() {
       {/* Main Flashcard Body */}
       <View style={styles.body}>
         {isLoading ? (
-          <ActivityIndicator size="large" color={colors.accent} />
+          <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading vocabulary deck" />
+        ) : loadError ? (
+          <View style={styles.errorContainer}>
+            <Ionicons name="alert-circle-outline" size={40} color={colors.dangerRed} />
+            <Text style={styles.errorText}>{loadError}</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={loadData}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading deck"
+            >
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
         ) : isDeckFinished || !activeCard ? (
           <EmptyDeckView
             onReviewAll={async () => {
@@ -498,6 +525,30 @@ const createStyles = (colors: ThemeColors) =>
     undoText: {
       fontSize: Typography.size.xs,
       color: colors.accent,
+      fontWeight: Typography.weight.bold,
+    },
+    errorContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: Spacing.xl,
+      gap: Spacing.sm,
+    },
+    errorText: {
+      fontSize: Typography.size.sm,
+      color: colors.textSecondary,
+      textAlign: 'center',
+    },
+    retryButton: {
+      backgroundColor: colors.accent,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: 12,
+      borderRadius: 50,
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    retryButtonText: {
+      color: colors.textWhite,
+      fontSize: Typography.size.sm,
       fontWeight: Typography.weight.bold,
     },
   });

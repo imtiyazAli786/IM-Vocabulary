@@ -184,4 +184,89 @@ describe('StorageRepository', () => {
     expect(stats.streak).toBe(1);
     expect(stats.totalCardsSwiped).toBe(50);
   });
+
+  it('never mutates SEED_WORDS when saveWord runs before getWords and deleteWord removes it permanently', async () => {
+    const customWord: Word = {
+      id: 'first-call-custom',
+      english: 'lucid',
+      urduMeaning: 'واضح',
+      partOfSpeech: 'adjective',
+      pronunciation: 'LOO-sid',
+      exampleSentence: 'Her explanation was lucid.',
+      category: 'Vocabulary',
+      isFavourite: false,
+      repetitions: 0,
+      easinessFactor: 2.5,
+      intervalDays: 1,
+      nextReviewAt: new Date().toISOString(),
+      addedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      syncedToCloud: false,
+    };
+
+    await StorageRepository.saveWord(customWord);
+    await StorageRepository.deleteWord('first-call-custom');
+    const words = await StorageRepository.getWords();
+    expect(words.some((w) => w.id === 'first-call-custom')).toBe(false);
+  });
+
+  it('serializes concurrent recordCardSwipe writes without losing swipes', async () => {
+    await StorageRepository.getStats();
+    await Promise.all([
+      StorageRepository.recordCardSwipe(),
+      StorageRepository.recordCardSwipe(),
+      StorageRepository.recordCardSwipe(),
+    ]);
+    const stats = await StorageRepository.getStats();
+    expect(stats.totalCardsSwiped).toBe(3);
+  });
+
+  it('exports and validates/merges JSON backups non-destructively', async () => {
+    const exported = await StorageRepository.exportBackupJson();
+    const parsed = JSON.parse(exported);
+    expect(parsed.version).toBe(1);
+    expect(Array.isArray(parsed.words)).toBe(true);
+    expect(Array.isArray(parsed.sentences)).toBe(true);
+
+    await expect(StorageRepository.importBackupJson('')).rejects.toThrow();
+    await expect(StorageRepository.importBackupJson('{bad json')).rejects.toThrow();
+    await expect(StorageRepository.importBackupJson('{"foo":"bar"}')).rejects.toThrow();
+
+    const backupPayload = JSON.stringify({
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      words: [
+        {
+          id: 'backup-word-1',
+          english: 'serene',
+          urduMeaning: 'پرسکون',
+          partOfSpeech: 'adjective',
+          repetitions: 2,
+        },
+      ],
+      sentences: [
+        {
+          id: 'backup-sent-1',
+          english: 'Why does she smile?',
+          urduMeaning: 'وہ کیوں مسکراتی ہے؟',
+        },
+      ],
+      stats: {
+        streak: 7,
+        totalCardsSwiped: 42,
+        dailyGoal: 25,
+      },
+    });
+
+    const result = await StorageRepository.importBackupJson(backupPayload);
+    expect(result.wordsMerged).toBe(1);
+    expect(result.sentencesMerged).toBe(1);
+
+    const words = await StorageRepository.getWords();
+    expect(words.some((w) => w.id === 'backup-word-1')).toBe(true);
+
+    const stats = await StorageRepository.getStats();
+    expect(stats.streak).toBe(7);
+    expect(stats.totalCardsSwiped).toBe(42);
+  });
 });
