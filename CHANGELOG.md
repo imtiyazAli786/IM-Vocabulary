@@ -15,3 +15,7 @@ All notable changes and autonomous engineering decisions during the production u
 - **Cloud Sync Hooks (`src/core/storage/storageRepository.ts`)**: Hooked `saveWord`, `toggleFavourite`, `saveSentence`, and `deleteSentence` to fire-and-forget cloud sync.
 - **Deck Screen Fixes (`src/screens/DeckScreen.tsx`)**: Fixed `handleUndo` to decrement local `completedToday`, scoped remote progress sync to today's date, and added an error state with Retry button.
 - **Dynamic Rotation & Resize (`src/components/WordCard.tsx`, `src/components/SentenceCard.tsx`)**: Replaced static `Dimensions.get('window')` with `useWindowDimensions()` so card sizing and swipe exit distances adapt on rotation, iPad split-view, and browser resizing.
+
+### Milestone 3 — Performance & Large Dataset Smoothness (P1)
+- **BrowseScreen Virtualization (`src/screens/BrowseScreen.tsx`)**: Memoized `renderItem`, `keyExtractor`, and row action handlers (`useCallback`), tuned `FlatList` batching (`initialNumToRender=15`, `maxToRenderPerBatch=15`, `windowSize=7`, `removeClippedSubviews` on Android), enlarged row action buttons to `44x44` min touch target, and added loading/error/retry states.
+- **SentencesScreen Notebook Tuning (`src/screens/SentencesScreen.tsx`)**: Added `FlatList` batching and `keyboardShouldPersistTaps="handled"` for smooth scrolling.

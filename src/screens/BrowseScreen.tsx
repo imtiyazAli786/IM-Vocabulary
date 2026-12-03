@@ -13,6 +13,8 @@ import {
   FlatList,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,10 +36,19 @@ export function BrowseScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadWords = useCallback(async () => {
-    const allWords = await StorageRepository.getWords();
-    setWords(allWords);
+    setLoadError(null);
+    try {
+      const allWords = await StorageRepository.getWords();
+      setWords(allWords);
+    } catch {
+      setLoadError('Unable to load vocabulary vault.');
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -97,65 +108,75 @@ export function BrowseScreen() {
     return result;
   }, [words, activeFilter, searchQuery]);
 
-  const handleAudioPress = async (word: Word) => {
+  const handleAudioPress = useCallback(async (word: Word) => {
     setPlayingId(word.id);
     triggerLightHaptic();
     await speakEnglish(word.english);
     setTimeout(() => setPlayingId(null), 800);
-  };
+  }, []);
 
-  const handleToggleFavourite = async (id: string) => {
+  const handleToggleFavourite = useCallback(async (id: string) => {
     triggerLightHaptic();
     await StorageRepository.toggleFavourite(id);
-  };
+  }, []);
 
-  const renderItem = ({ item }: { item: Word }) => {
-    const isPlaying = playingId === item.id;
-    const isDue = isCardDue(item.nextReviewAt);
+  const renderItem = useCallback(
+    ({ item }: { item: Word }) => {
+      const isPlaying = playingId === item.id;
+      const isDue = isCardDue(item.nextReviewAt);
 
-    return (
-      <View style={styles.wordItem}>
-        <View style={styles.wordLeft}>
-          <View style={styles.titleRow}>
-            <Text style={styles.englishWord}>{item.english}</Text>
-            <View style={styles.posChip}>
-              <Text style={styles.posText}>{item.partOfSpeech.slice(0, 4)}</Text>
-            </View>
-            {isDue ? (
-              <View style={styles.dueBadge}>
-                <Text style={styles.dueBadgeText}>DUE</Text>
+      return (
+        <View style={styles.wordItem}>
+          <View style={styles.wordLeft}>
+            <View style={styles.titleRow}>
+              <Text style={styles.englishWord}>{item.english}</Text>
+              <View style={styles.posChip}>
+                <Text style={styles.posText}>{item.partOfSpeech.slice(0, 4)}</Text>
               </View>
-            ) : null}
+              {isDue ? (
+                <View style={styles.dueBadge}>
+                  <Text style={styles.dueBadgeText}>DUE</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.urduText}>{item.urduMeaning}</Text>
           </View>
-          <Text style={styles.urduText}>{item.urduMeaning}</Text>
-        </View>
 
-        <View style={styles.wordActions}>
-          <TouchableOpacity
-            style={[styles.actionButton, isPlaying && styles.actionButtonActive]}
-            onPress={() => handleAudioPress(item)}
-          >
-            <Ionicons
-              name={isPlaying ? 'volume-high' : 'volume-medium-outline'}
-              size={18}
-              color={isPlaying ? colors.accent : colors.textSecondary}
-            />
-          </TouchableOpacity>
+          <View style={styles.wordActions}>
+            <TouchableOpacity
+              style={[styles.actionButton, isPlaying && styles.actionButtonActive]}
+              onPress={() => handleAudioPress(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Pronounce ${item.english}`}
+            >
+              <Ionicons
+                name={isPlaying ? 'volume-high' : 'volume-medium-outline'}
+                size={18}
+                color={isPlaying ? colors.accent : colors.textSecondary}
+              />
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => handleToggleFavourite(item.id)}
-          >
-            <Ionicons
-              name={item.isFavourite ? 'star' : 'star-outline'}
-              size={18}
-              color={item.isFavourite ? colors.starGold : colors.textMuted}
-            />
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => handleToggleFavourite(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel={item.isFavourite ? `Remove ${item.english} from favorites` : `Add ${item.english} to favorites`}
+              accessibilityState={{ selected: item.isFavourite }}
+            >
+              <Ionicons
+                name={item.isFavourite ? 'star' : 'star-outline'}
+                size={18}
+                color={item.isFavourite ? colors.starGold : colors.textMuted}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    );
-  };
+      );
+    },
+    [playingId, styles, colors, handleAudioPress, handleToggleFavourite]
+  );
+
+  const keyExtractor = useCallback((item: Word) => item.id, []);
 
   const filterTabs: FilterType[] = [
     'all',
@@ -235,20 +256,39 @@ export function BrowseScreen() {
         </ScrollView>
       </View>
 
-      <FlatList
-        data={filteredWords}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="search" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>No matching words found</Text>
-            <Text style={styles.emptySubtitle}>Try adjusting your search query or filter.</Text>
-          </View>
-        }
-      />
+      {isLoading ? (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="Loading vocabulary list" />
+        </View>
+      ) : loadError ? (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="alert-circle-outline" size={40} color={colors.dangerRed} />
+          <Text style={styles.emptyTitle}>{loadError}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={loadWords} accessibilityRole="button">
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredWords}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={15}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="search" size={40} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>No matching words found</Text>
+              <Text style={styles.emptySubtitle}>Try adjusting your search query or filter.</Text>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -395,8 +435,11 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       gap: 8,
     },
     actionButton: {
-      padding: 8,
-      borderRadius: 10,
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 12,
       backgroundColor: colors.chipSurface,
     },
     actionButtonActive: {
@@ -417,5 +460,19 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       fontSize: Typography.size.xs,
       color: colors.textSecondary,
       marginTop: 2,
+    },
+    retryButton: {
+      marginTop: Spacing.md,
+      backgroundColor: colors.accent,
+      paddingHorizontal: Spacing.lg,
+      paddingVertical: 12,
+      borderRadius: 50,
+      minHeight: 44,
+      justifyContent: 'center',
+    },
+    retryButtonText: {
+      color: colors.textWhite,
+      fontSize: Typography.size.sm,
+      fontWeight: Typography.weight.bold,
     },
   });
