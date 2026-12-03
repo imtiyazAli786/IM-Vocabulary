@@ -190,11 +190,11 @@ export function StatsScreen() {
         <View style={styles.cardSection}>
           <Text style={styles.sectionHeader}>COLOR THEME</Text>
           <Text style={styles.themeSubtitle}>
-            Switch instantly between Classic Indigo, Sunset Energy, and Midnight Dark
+            Switch instantly between Classic Keep, Sunset Energy, and Midnight Dark
           </Text>
 
           <View style={styles.themeGrid}>
-            {/* Classic Indigo Theme Option */}
+            {/* Classic Keep Theme Option */}
             <TouchableOpacity
               style={[
                 styles.themeOptionCard,
@@ -203,12 +203,12 @@ export function StatsScreen() {
               onPress={() => handleSelectTheme('classic')}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Classic Indigo theme"
+              accessibilityLabel="Classic Keep theme"
               accessibilityState={{ selected: themeId === 'classic' }}
             >
               <View style={styles.themeHeaderRow}>
-                <View style={[styles.swatchCircle, { backgroundColor: '#F0F2FF', borderColor: '#4F46E5' }]}>
-                  <View style={[styles.swatchInner, { backgroundColor: '#4F46E5' }]} />
+                <View style={[styles.swatchCircle, { backgroundColor: '#FEF7E0', borderColor: '#FBBC04' }]}>
+                  <View style={[styles.swatchInner, { backgroundColor: '#1A73E8' }]} />
                 </View>
                 {themeId === 'classic' && (
                   <View style={[styles.activeCheckBadge, { backgroundColor: colors.accent }]}>
@@ -216,8 +216,8 @@ export function StatsScreen() {
                   </View>
                 )}
               </View>
-              <Text style={styles.themeOptionTitle}>Classic Indigo</Text>
-              <Text style={styles.themeOptionDesc}>Calm lavender & deep indigo</Text>
+              <Text style={styles.themeOptionTitle}>Classic Keep</Text>
+              <Text style={styles.themeOptionDesc}>Google Keep white & warm amber</Text>
             </TouchableOpacity>
 
             {/* Sunset Energy Theme Option */}

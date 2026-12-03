@@ -25,6 +25,43 @@ import { Typography, Spacing, ThemeColors, ThemeShadows } from '../core/theme/to
 import { useTheme } from '../core/theme/ThemeContext';
 import { speakEnglish } from '../core/utils/speech';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerWarningHaptic } from '../core/utils/haptics';
+import { EXAMPLE_URDU_MAP } from '../core/storage/exampleUrduMap';
+
+interface MeaningPair {
+  label: string;
+  urdu: string;
+}
+
+function parseMeaningPairs(urduMeaning: string): MeaningPair[] | null {
+  if (!urduMeaning.includes('|')) return null;
+  const parts = urduMeaning
+    .split(/\s*\|\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return null;
+
+  return parts.map((part) => {
+    const match = part.match(/^([^(]+)\(([^)]+)\)$/);
+    if (match) {
+      return { label: match[1].trim(), urdu: match[2].trim() };
+    }
+    return { label: '', urdu: part };
+  });
+}
+
+function getHeroEnglishStyle(english: string, isVerbForms: boolean) {
+  if (isVerbForms) {
+    return { fontSize: 21, lineHeight: 29, letterSpacing: -0.3 };
+  }
+  const slashCount = english.split('/').length;
+  if (english.length > 24 || slashCount >= 4) {
+    return { fontSize: 20, lineHeight: 28, letterSpacing: -0.3 };
+  }
+  if (english.length > 15 || slashCount >= 2) {
+    return { fontSize: 26, lineHeight: 34, letterSpacing: -0.5 };
+  }
+  return { fontSize: Typography.size.heroEnglish, lineHeight: 44, letterSpacing: -1 };
+}
 
 const SWIPE_THRESHOLD = 90;
 
@@ -51,6 +88,13 @@ export function WordCard({
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  const isVerbForms =
+    word.category === 'Forms of Verbs' || word.english.split(' - ').length === 3;
+  const verbForms = isVerbForms ? word.english.split(/\s*-\s*/) : null;
+  const heroStyle = getHeroEnglishStyle(word.english, isVerbForms);
+  const meaningPairs = useMemo(() => parseMeaningPairs(word.urduMeaning), [word.urduMeaning]);
+  const exampleSentenceUrdu = word.exampleSentenceUrdu || EXAMPLE_URDU_MAP[word.id] || '';
 
   // Position animations for dragging
   const panY = useRef(new Animated.Value(0)).current;
@@ -231,17 +275,68 @@ export function WordCard({
         </View>
 
         {/* Center: English Word & Direct Urdu Meaning */}
-        <TouchableOpacity activeOpacity={0.9} onPress={toggleFlip} style={styles.wordHeroContainer}>
-          <Text style={styles.wordHeroText}>{word.english}</Text>
+        <ScrollView
+          style={styles.centerScroll}
+          contentContainerStyle={styles.wordHeroContainer}
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={toggleFlip}
+            style={styles.touchFullWidth}
+            accessibilityRole="button"
+            accessibilityLabel={`Word ${word.english}. Tap to flip card`}
+          >
+            {verbForms && verbForms.length === 3 ? (
+              <View style={styles.verbFormsRow}>
+                {verbForms.map((vf, idx) => (
+                  <View key={`${vf}-${idx}`} style={styles.verbFormPill}>
+                    <Text style={styles.verbFormLabel}>
+                      {idx === 0 ? 'V1' : idx === 1 ? 'V2' : 'V3'}
+                    </Text>
+                    <Text style={styles.verbFormWord}>{vf}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={[styles.wordHeroText, heroStyle]}>{word.english}</Text>
+            )}
 
-          {word.pronunciation ? (
-            <Text style={styles.phoneticText}>/{word.pronunciation}/</Text>
-          ) : null}
+            {word.pronunciation ? (
+              <Text style={styles.phoneticText}>/{word.pronunciation}/</Text>
+            ) : null}
 
-          <View style={styles.divider} />
+            <View style={styles.divider} />
 
-          <Text style={styles.urduMeaningText}>{word.urduMeaning}</Text>
-        </TouchableOpacity>
+            {meaningPairs ? (
+              <View style={styles.pairsContainer}>
+                {meaningPairs.map((pair, idx) => (
+                  <View
+                    key={`${pair.label}-${idx}`}
+                    style={[
+                      styles.pairRow,
+                      idx < meaningPairs.length - 1 && styles.pairRowBorder,
+                    ]}
+                  >
+                    {pair.label ? (
+                      <Text style={styles.pairEnglish}>{pair.label}</Text>
+                    ) : null}
+                    <Text style={styles.pairUrdu}>{pair.urdu}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text
+                style={[
+                  styles.urduMeaningText,
+                  word.urduMeaning.length > 36 && styles.urduMeaningCompact,
+                ]}
+              >
+                {word.urduMeaning}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
 
         {/* Bottom Hint */}
         <TouchableOpacity onPress={toggleFlip} style={styles.flipHintRow}>
@@ -285,11 +380,39 @@ export function WordCard({
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={toggleFlip}
+            style={styles.touchFullWidth}
             accessibilityRole="button"
             accessibilityLabel="Flip card back to front"
           >
-            <Text style={styles.backWordTitle}>{word.english}</Text>
-            <Text style={styles.backUrduTitle}>{word.urduMeaning}</Text>
+            <Text
+              style={[
+                styles.backWordTitle,
+                (isVerbForms || word.english.length > 18) && styles.backWordTitleCompact,
+              ]}
+            >
+              {word.english}
+            </Text>
+
+            {meaningPairs ? (
+              <View style={[styles.pairsContainer, { marginTop: 8 }]}>
+                {meaningPairs.map((pair, idx) => (
+                  <View
+                    key={`back-${pair.label}-${idx}`}
+                    style={[
+                      styles.pairRow,
+                      idx < meaningPairs.length - 1 && styles.pairRowBorder,
+                    ]}
+                  >
+                    {pair.label ? (
+                      <Text style={styles.pairEnglish}>{pair.label}</Text>
+                    ) : null}
+                    <Text style={styles.pairUrduSmall}>{pair.urdu}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.backUrduTitle}>{word.urduMeaning}</Text>
+            )}
 
             <View style={styles.divider} />
 
@@ -297,6 +420,9 @@ export function WordCard({
             <Text style={styles.exampleSentenceText}>
               "{word.exampleSentence || 'No example sentence provided yet.'}"
             </Text>
+            {exampleSentenceUrdu ? (
+              <Text style={styles.exampleSentenceUrduText}>{exampleSentenceUrdu}</Text>
+            ) : null}
 
             {/* Spaced Repetition Meta */}
             <View style={styles.sm2BadgeRow}>
@@ -383,14 +509,55 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
     },
     backScroll: {
       flex: 1,
+      width: '100%',
     },
     iconButtonActive: {
       backgroundColor: colors.accentLight,
     },
+    centerScroll: {
+      flex: 1,
+      width: '100%',
+    },
     wordHeroContainer: {
+      flexGrow: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: Spacing.md,
+      paddingVertical: Spacing.sm,
+    },
+    touchFullWidth: {
+      width: '100%',
+      alignItems: 'center',
+    },
+    verbFormsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 8,
+      width: '100%',
+      paddingHorizontal: 4,
+    },
+    verbFormPill: {
+      backgroundColor: colors.chipSurface,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      alignItems: 'center',
+      minWidth: 82,
+    },
+    verbFormLabel: {
+      fontSize: 10,
+      fontWeight: Typography.weight.bold,
+      color: colors.textMuted,
+      letterSpacing: 0.6,
+      marginBottom: 2,
+    },
+    verbFormWord: {
+      fontSize: 19,
+      fontWeight: Typography.weight.heavy,
+      color: colors.textPrimary,
+      textAlign: 'center',
     },
     wordHeroText: {
       fontSize: Typography.size.heroEnglish,
@@ -402,7 +569,7 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
     phoneticText: {
       fontSize: Typography.size.sm,
       color: colors.textMuted,
-      marginTop: 6,
+      marginTop: 8,
       backgroundColor: colors.chipSurface,
       paddingHorizontal: 10,
       paddingVertical: 3,
@@ -413,19 +580,68 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       height: 1.5,
       backgroundColor: colors.divider,
       width: '50%',
-      marginVertical: Spacing.lg,
+      marginVertical: Spacing.md,
+    },
+    pairsContainer: {
+      width: '100%',
+      backgroundColor: colors.chipSurface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+    },
+    pairRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 6,
+      gap: 10,
+    },
+    pairRowBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    pairEnglish: {
+      fontSize: 14,
+      fontWeight: Typography.weight.bold,
+      color: colors.textPrimary,
+      textAlign: 'left',
+      minWidth: 64,
+    },
+    pairUrdu: {
+      flex: 1,
+      fontSize: 18,
+      fontWeight: Typography.weight.medium,
+      color: colors.textUrdu,
+      textAlign: 'right',
+      writingDirection: 'rtl',
+      fontFamily: Typography.fontFamily.urdu,
+      lineHeight: 30,
+    },
+    pairUrduSmall: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: Typography.weight.medium,
+      color: colors.textUrdu,
+      textAlign: 'right',
+      writingDirection: 'rtl',
+      fontFamily: Typography.fontFamily.urdu,
+      lineHeight: 28,
     },
     urduMeaningText: {
       fontSize: Typography.size.heroUrdu,
       fontWeight: Typography.weight.medium,
       color: colors.textUrdu,
       textAlign: 'center',
-      fontFamily: Platform.select({
-        web: Typography.fontFamily.urdu,
-        default: Typography.fontFamily.urdu,
-      }),
+      writingDirection: 'rtl',
+      fontFamily: Typography.fontFamily.urdu,
       lineHeight: 46,
       paddingHorizontal: Spacing.md,
+    },
+    urduMeaningCompact: {
+      fontSize: 22,
+      lineHeight: 36,
     },
     flipHintRow: {
       flexDirection: 'row',
@@ -440,21 +656,28 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
     },
     // Back card
     backBody: {
-      flex: 1,
+      flexGrow: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      paddingVertical: Spacing.md,
+      paddingVertical: Spacing.sm,
     },
     backWordTitle: {
       fontSize: Typography.size.xl,
       fontWeight: Typography.weight.bold,
       color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    backWordTitleCompact: {
+      fontSize: 18,
+      lineHeight: 25,
     },
     backUrduTitle: {
       fontSize: 22,
       color: colors.textUrdu,
       marginTop: 4,
       lineHeight: 38,
+      textAlign: 'center',
+      writingDirection: 'rtl',
       fontFamily: Typography.fontFamily.urdu,
     },
     sectionLabel: {
@@ -470,6 +693,16 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       color: colors.textSecondary,
       textAlign: 'center',
       lineHeight: 24,
+      paddingHorizontal: Spacing.md,
+    },
+    exampleSentenceUrduText: {
+      fontSize: 16,
+      color: colors.textUrdu,
+      textAlign: 'center',
+      writingDirection: 'rtl',
+      fontFamily: Typography.fontFamily.urdu,
+      lineHeight: 28,
+      marginTop: 8,
       paddingHorizontal: Spacing.md,
     },
     sm2BadgeRow: {

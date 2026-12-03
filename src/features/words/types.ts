@@ -9,6 +9,7 @@ export interface Word {
   partOfSpeech: string;     // e.g. "adjective"
   pronunciation: string;    // e.g. "ih-FEM-er-ul"
   exampleSentence: string;  // e.g. "Fame is ephemeral."
+  exampleSentenceUrdu?: string; // Urdu translation of the example sentence
   category?: string;        // e.g. "Phrasal Verbs" | "Connectors & Phrases"
   isFavourite: boolean;     // user starred
 

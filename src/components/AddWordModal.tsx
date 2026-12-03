@@ -41,6 +41,7 @@ export function AddWordModal({
   const [englishWord, setEnglishWord] = useState('');
   const [urduMeaning, setUrduMeaning] = useState('');
   const [exampleSentence, setExampleSentence] = useState('');
+  const [exampleSentenceUrdu, setExampleSentenceUrdu] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [preview, setPreview] = useState<Partial<Word> | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -69,9 +70,11 @@ export function AddWordModal({
         partOfSpeech: enrichment.partOfSpeech,
         pronunciation: enrichment.pronunciation,
         exampleSentence: enrichment.exampleSentence,
+        exampleSentenceUrdu: enrichment.exampleSentenceUrdu,
       });
       setUrduMeaning(enrichment.urduMeaning || '');
       setExampleSentence(enrichment.exampleSentence || '');
+      setExampleSentenceUrdu(enrichment.exampleSentenceUrdu || '');
       triggerSuccessHaptic();
     } catch {
       setErrorMessage('Could not auto-generate. You can enter details manually.');
@@ -105,6 +108,7 @@ export function AddWordModal({
       partOfSpeech: preview?.partOfSpeech || 'noun',
       pronunciation: preview?.pronunciation || '',
       exampleSentence: exampleSentence.trim() || preview?.exampleSentence || '',
+      exampleSentenceUrdu: exampleSentenceUrdu.trim() || preview?.exampleSentenceUrdu || '',
       category: 'Vocabulary',
       isFavourite: false,
       repetitions: 0,
@@ -127,6 +131,7 @@ export function AddWordModal({
     setEnglishWord('');
     setUrduMeaning('');
     setExampleSentence('');
+    setExampleSentenceUrdu('');
     setPreview(null);
     setErrorMessage('');
     setIsLoading(false);
@@ -212,6 +217,19 @@ export function AddWordModal({
               />
             </View>
 
+            {/* Example Sentence Urdu Translation Input */}
+            <Text style={styles.inputLabel}>EXAMPLE SENTENCE URDU TRANSLATION (OPTIONAL)</Text>
+            <View style={styles.singleInputWrapper}>
+              <TextInput
+                style={[styles.input, styles.urduInput]}
+                placeholder="مثال کے جملے کا اردو ترجمہ..."
+                placeholderTextColor={colors.textMuted}
+                value={exampleSentenceUrdu}
+                onChangeText={setExampleSentenceUrdu}
+                multiline
+              />
+            </View>
+
             {/* Preview Box */}
             {preview ? (
               <View style={styles.previewBox}>
@@ -232,6 +250,11 @@ export function AddWordModal({
 
                 <Text style={styles.previewExampleLabel}>EXAMPLE:</Text>
                 <Text style={styles.previewExample}>"{exampleSentence || preview.exampleSentence}"</Text>
+                {(exampleSentenceUrdu || preview.exampleSentenceUrdu) ? (
+                  <Text style={[styles.previewUrdu, { fontSize: 16, marginTop: 6 }]}>
+                    {exampleSentenceUrdu || preview.exampleSentenceUrdu}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
 

@@ -9,6 +9,7 @@ export interface WordEnrichment {
   partOfSpeech: string;     // e.g. "adjective", "noun", "verb"
   pronunciation: string;    // Phonetic spelling e.g. "ih-FEM-er-ul"
   exampleSentence: string;  // Contextual natural sentence
+  exampleSentenceUrdu?: string; // Urdu translation of the example sentence
 }
 
 export interface AIService {

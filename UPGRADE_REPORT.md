@@ -14,7 +14,8 @@
 | **P1: Performance** | `BrowseScreen` (1,245+ items) recreated `renderItem` on every render with no `FlatList` batching props or loading/error states | `useCallback` memoized `renderItem`, `keyExtractor`, and row handlers; `initialNumToRender=15`, `maxToRenderPerBatch=15`, `windowSize=7`, `removeClippedSubviews` on Android; loading & retry states | `src/screens/BrowseScreen.tsx`, `src/screens/SentencesScreen.tsx` |
 | **P2: Dark Mode, Accessibility & 200% Font Scale** | Light themes only (`classic`, `sunset`); hardcoded dark `StatusBar`; missing `accessibilityRole`/`accessibilityLabel`; 36px buttons; card backs didn't scroll at 200% font scale | Added **Midnight Dark** (`dark`) theme + dynamic `StatusBar`; `44x44` min touch targets on icon/row buttons; `accessibilityRole`/`Label`/`State` on tabs, cards, theme options & backup controls; `ScrollView`-wrapped card backs | `tokens.ts`, `ThemeContext.tsx`, `App.tsx`, `BottomTabBar.tsx`, `WordCard.tsx`, `SentenceCard.tsx`, `StatsScreen.tsx` |
 | **P3: Security & Input Validation** | Empty/unbounded inputs silently ignored; `Alert.alert` no-op on Web for sentence delete & API key save; no backup schema validation | Inline validation in `AddWordModal`/`AddSentenceModal`/`StatsScreen`; 10 MB size cap + record validation in `importBackupJson`; Web `window.confirm` + inline banners | `AddWordModal.tsx`, `AddSentenceModal.tsx`, `SentencesScreen.tsx`, `StatsScreen.tsx` |
-| **P4: Regression Tests** | 2 test suites, 12 tests (`sm2.test.ts`, `aiService.test.ts`) | **4 test suites, 23 tests** (added `storageRepository.test.ts` & `tokens.test.ts`) | `npm test` output below |
+| **P4: Regression Tests** | 2 test suites, 12 tests (`sm2.test.ts`, `aiService.test.ts`) | **4 test suites, 24 tests** (added `storageRepository.test.ts` & `tokens.test.ts`) | `npm test` output below |
+| **User Review Enhancements (Milestone 6)** | No Urdu sentence translations on word cards; 36px verb forms wrapping; jumbled inline LTR/RTL pronoun meanings; swipe-down infinite re-queue & growing denominator; Classic Indigo palette | Offline Urdu translations for all 1,245 example sentences (`exampleUrduMap.ts`); compact `V1`/`V2`/`V3` pills (`19px`); aligned LTR/RTL multi-meaning rows; finite section decks with `✓ Known` / `index / total` / `↻ Later` footer; **Classic Keep** (Google Keep UI colors) | Verified via `npm test` (24/24) and live browser test on `http://localhost:8081` |
 
 ---
 
@@ -23,7 +24,7 @@
 Ran after the final code edit:
 
 1. **TypeScript Typecheck**: `npm run typecheck` (`tsc --noEmit`) → **PASS (0 errors)**
-2. **Unit & Regression Tests**: `npm test` (`jest`) → **PASS (4 suites, 23/23 tests)**
+2. **Unit & Regression Tests**: `npm test` (`jest`) → **PASS (4 suites, 24/24 tests)**
    - `src/core/utils/sm2.test.ts`
    - `src/core/ai/aiService.test.ts`
    - `src/core/theme/tokens.test.ts`

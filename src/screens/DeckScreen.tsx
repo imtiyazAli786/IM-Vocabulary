@@ -43,6 +43,8 @@ export function DeckScreen() {
   const [lastSwiped, setLastSwiped] = useState<{ word: Word; prevSM2: any; direction: SwipeDirection } | null>(null);
   const [isAddWordVisible, setIsAddWordVisible] = useState(false);
   const [completedToday, setCompletedToday] = useState(0);
+  const [knownCount, setKnownCount] = useState(0);
+  const [laterCount, setLaterCount] = useState(0);
 
   const loadData = useCallback(async () => {
     setLoadError(null);
@@ -134,6 +136,8 @@ export function DeckScreen() {
     triggerLightHaptic();
     setSelectedCategory(cat);
     setCurrentIndex(0);
+    setKnownCount(0);
+    setLaterCount(0);
     setLastSwiped(null);
   };
 
@@ -177,11 +181,13 @@ export function DeckScreen() {
     const newCompleted = completedToday + 1;
     setCompletedToday(newCompleted);
 
-    firebaseSync.syncDeckProgress(newIndex, newCompleted);
-
-    if (direction === 'down') {
-      setDeck((prev) => [...prev, updatedWord]);
+    if (direction === 'up') {
+      setKnownCount((c) => c + 1);
+    } else {
+      setLaterCount((c) => c + 1);
     }
+
+    firebaseSync.syncDeckProgress(newIndex, newCompleted);
   };
 
   const handleUndo = async () => {
@@ -200,15 +206,10 @@ export function DeckScreen() {
 
     await StorageRepository.updateWord(revertedWord);
 
-    if (direction === 'down') {
-      setDeck((prev) => {
-        const copy = [...prev];
-        const lastIdx = copy.map((w) => w.id).lastIndexOf(revertedWord.id);
-        if (lastIdx > currentIndex - 1) {
-          copy.splice(lastIdx, 1);
-        }
-        return copy;
-      });
+    if (direction === 'up') {
+      setKnownCount((c) => Math.max(0, c - 1));
+    } else {
+      setLaterCount((c) => Math.max(0, c - 1));
     }
 
     const newIndex = Math.max(0, currentIndex - 1);
@@ -318,7 +319,9 @@ export function DeckScreen() {
               const all = await StorageRepository.getWords();
               setDeck(all);
               setCurrentIndex(0);
-              setSelectedCategory('all');
+              setKnownCount(0);
+              setLaterCount(0);
+              setLastSwiped(null);
             }}
             onAddNewWord={() => setIsAddWordVisible(true)}
             completedTodayCount={completedToday}
@@ -353,14 +356,27 @@ export function DeckScreen() {
       {/* Bottom Footer Row */}
       {!isDeckFinished && filteredDeck.length > 0 ? (
         <View style={styles.footerRow}>
-          <View style={styles.counterBox}>
-            <Text style={styles.counterText}>
-              Card {currentIndex + 1} of {filteredDeck.length}
-            </Text>
+          <View style={styles.statsPillRow}>
+            <View style={[styles.miniStatBadge, { backgroundColor: colors.knowItBg, borderColor: colors.knowItGreen }]}>
+              <Text style={[styles.miniStatText, { color: colors.knowItGreen }]}>✓ {knownCount}</Text>
+            </View>
+            <View style={styles.counterBox}>
+              <Text style={styles.counterText}>
+                {currentIndex + 1} / {filteredDeck.length}
+              </Text>
+            </View>
+            <View style={[styles.miniStatBadge, { backgroundColor: colors.laterBg, borderColor: colors.laterAmber }]}>
+              <Text style={[styles.miniStatText, { color: colors.laterAmber }]}>↻ {laterCount}</Text>
+            </View>
           </View>
 
           {lastSwiped ? (
-            <TouchableOpacity style={styles.undoButton} onPress={handleUndo}>
+            <TouchableOpacity
+              style={styles.undoButton}
+              onPress={handleUndo}
+              accessibilityRole="button"
+              accessibilityLabel="Undo last swipe"
+            >
               <Ionicons name="arrow-undo-outline" size={16} color={colors.accent} />
               <Text style={styles.undoText}>Undo</Text>
             </TouchableOpacity>
@@ -494,14 +510,29 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
       alignItems: 'center',
       position: 'relative',
-      paddingHorizontal: Spacing.xl,
+      paddingHorizontal: Spacing.lg,
       paddingVertical: Spacing.sm,
       minHeight: 44,
     },
+    statsPillRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    miniStatBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 50,
+      borderWidth: 1,
+    },
+    miniStatText: {
+      fontSize: Typography.size.xs,
+      fontWeight: Typography.weight.bold,
+    },
     counterBox: {
-      backgroundColor: colors.surfaceElevated,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
+      backgroundColor: colors.cardSurface,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
       borderRadius: 50,
       borderWidth: 1,
       borderColor: colors.cardBorder,

@@ -31,6 +31,7 @@ jest.mock('../sync/firebaseSyncService', () => ({
 }));
 
 import { StorageRepository } from './storageRepository';
+import { EXAMPLE_URDU_MAP } from './exampleUrduMap';
 import { Word } from '../../features/words/types';
 import { UserSentence } from '../../features/sentences/types';
 
@@ -268,5 +269,12 @@ describe('StorageRepository', () => {
     const stats = await StorageRepository.getStats();
     expect(stats.streak).toBe(7);
     expect(stats.totalCardsSwiped).toBe(42);
+  });
+
+  it('provides offline Urdu sentence translations for all 1,245 seeded words', async () => {
+    const words = await StorageRepository.getWords();
+    const withSentence = words.filter((w) => w.exampleSentence);
+    const covered = withSentence.filter((w) => Boolean(w.exampleSentenceUrdu || EXAMPLE_URDU_MAP[w.id]));
+    expect(covered.length).toBeGreaterThanOrEqual(1245);
   });
 });

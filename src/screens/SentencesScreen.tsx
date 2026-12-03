@@ -43,6 +43,8 @@ export function SentencesScreen() {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [lastSwiped, setLastSwiped] = useState<{ sentence: UserSentence; direction: 'up' | 'down' } | null>(null);
+  const [knownCount, setKnownCount] = useState(0);
+  const [laterCount, setLaterCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadSentences = useCallback(async () => {
@@ -83,6 +85,8 @@ export function SentencesScreen() {
     triggerLightHaptic();
     setSelectedCategory(categoryId);
     setCurrentIndex(0);
+    setKnownCount(0);
+    setLaterCount(0);
     setLastSwiped(null);
   };
 
@@ -92,9 +96,10 @@ export function SentencesScreen() {
     const currentSentence = filteredSentences[currentIndex];
     setLastSwiped({ sentence: currentSentence, direction });
 
-    if (direction === 'down') {
-      // Re-queue to end of practice deck
-      setSentences((prev) => [...prev, currentSentence]);
+    if (direction === 'up') {
+      setKnownCount((c) => c + 1);
+    } else {
+      setLaterCount((c) => c + 1);
     }
 
     setCurrentIndex((prev) => prev + 1);
@@ -103,16 +108,11 @@ export function SentencesScreen() {
   const handleUndo = () => {
     if (!lastSwiped || currentIndex === 0) return;
     triggerLightHaptic();
-    const { sentence, direction } = lastSwiped;
-    if (direction === 'down') {
-      setSentences((prev) => {
-        const copy = [...prev];
-        const lastIdx = copy.map((s) => s.id).lastIndexOf(sentence.id);
-        if (lastIdx > currentIndex - 1) {
-          copy.splice(lastIdx, 1);
-        }
-        return copy;
-      });
+    const { direction } = lastSwiped;
+    if (direction === 'up') {
+      setKnownCount((c) => Math.max(0, c - 1));
+    } else {
+      setLaterCount((c) => Math.max(0, c - 1));
     }
     setCurrentIndex((prev) => Math.max(0, prev - 1));
     setLastSwiped(null);
@@ -121,6 +121,8 @@ export function SentencesScreen() {
   const handleRestartPractice = () => {
     triggerLightHaptic();
     setCurrentIndex(0);
+    setKnownCount(0);
+    setLaterCount(0);
     setLastSwiped(null);
   };
 
@@ -314,10 +316,18 @@ export function SentencesScreen() {
           {/* Bottom Footer Row */}
           {!isDeckFinished && filteredSentences.length > 0 ? (
             <View style={styles.footerRow}>
-              <View style={styles.counterBox}>
-                <Text style={styles.counterText}>
-                  {currentIndex + 1} of {filteredSentences.length}
-                </Text>
+              <View style={styles.statsPillRow}>
+                <View style={[styles.miniStatBadge, { backgroundColor: colors.knowItBg, borderColor: colors.knowItGreen }]}>
+                  <Text style={[styles.miniStatText, { color: colors.knowItGreen }]}>✓ {knownCount}</Text>
+                </View>
+                <View style={styles.counterBox}>
+                  <Text style={styles.counterText}>
+                    {currentIndex + 1} / {filteredSentences.length}
+                  </Text>
+                </View>
+                <View style={[styles.miniStatBadge, { backgroundColor: colors.laterBg, borderColor: colors.laterAmber }]}>
+                  <Text style={[styles.miniStatText, { color: colors.laterAmber }]}>↻ {laterCount}</Text>
+                </View>
               </View>
 
               {lastSwiped ? (
@@ -629,12 +639,27 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       minHeight: 44,
     },
     counterBox: {
-      backgroundColor: colors.surfaceElevated,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
+      backgroundColor: colors.cardSurface,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
       borderRadius: 50,
       borderWidth: 1,
       borderColor: colors.cardBorder,
+    },
+    statsPillRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    miniStatBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 50,
+      borderWidth: 1,
+    },
+    miniStatText: {
+      fontSize: Typography.size.xs,
+      fontWeight: Typography.weight.bold,
     },
     counterText: {
       fontSize: Typography.size.xs,

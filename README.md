@@ -31,8 +31,8 @@ A high-performance, minimalist vocabulary learning application built with **Reac
 - Instant search across English words, Urdu translations, and parts of speech.
 - Filter by category, favorites, or words due for review today.
 
-### 🎨 4. Triple-Theme Engine (Classic Indigo, Sunset Energy & Midnight Dark)
-- **Classic Indigo**: Calm lavender background (`#F0F2FF`), deep indigo accents (`#4F46E5`), and rich navy Urdu script.
+### 🎨 4. Triple-Theme Engine (Classic Keep, Sunset Energy & Midnight Dark)
+- **Classic Keep**: Google Keep-inspired clean light gray canvas (`#F1F3F4`), crisp white cards, warm butter-yellow card backs (`#FEF7E0`), charcoal text (`#202124`), and Google Blue accents (`#1A73E8`).
 - **Sunset Energy**: Warm cream canvas (`#FFFBF5`), vibrant sunset orange accents (`#EA580C`), magenta category badges (`#DB2777`), and high-contrast burnt orange Urdu text.
 - **Midnight Dark**: Deep slate night mode (`#0F172A` / `#1E293B`), high-contrast off-white text, luminous indigo Urdu script, and dynamic light/dark status bar.
 - **One-Tap Switcher**: Change themes anytime in the Progress tab with immediate re-rendering and storage persistence.

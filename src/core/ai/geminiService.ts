@@ -43,7 +43,8 @@ Given the English word "${cleanWord}", output ONLY a valid JSON object without m
   "urdu_meaning": "<concise Urdu script translation, e.g. عارضی / وقتی>",
   "part_of_speech": "<noun|verb|adjective|adverb|preposition|etc>",
   "pronunciation": "<simple phonetic spelling, e.g. ih-FEM-er-ul>",
-  "example_sentence": "<one short, memorable English sentence using the word>"
+  "example_sentence": "<one short, memorable English sentence using the word>",
+  "example_sentence_urdu": "<natural Urdu script translation of the example_sentence>"
 }`;
 
     try {
@@ -59,6 +60,7 @@ Given the English word "${cleanWord}", output ONLY a valid JSON object without m
         partOfSpeech: parsed.partOfSpeech.toLowerCase(),
         pronunciation: parsed.pronunciation || cleanWord.toLowerCase(),
         exampleSentence: parsed.exampleSentence || `Example for ${cleanWord}.`,
+        exampleSentenceUrdu: parsed.exampleSentenceUrdu || undefined,
       };
     } catch (err) {
       console.warn(`[GeminiAIService] Falling back to offline dictionary for "${cleanWord}":`, err);
@@ -152,6 +154,7 @@ Given the English word "${cleanWord}", output ONLY a valid JSON object without m
       partOfSpeech: parsed.partOfSpeech || parsed.part_of_speech || '',
       pronunciation: parsed.pronunciation || '',
       exampleSentence: parsed.exampleSentence || parsed.example_sentence || '',
+      exampleSentenceUrdu: parsed.exampleSentenceUrdu || parsed.example_sentence_urdu || '',
     } as unknown as T;
   }
 }

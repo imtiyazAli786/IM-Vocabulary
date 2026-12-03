@@ -11,69 +11,69 @@ import { Platform } from 'react-native';
 export type ThemeId = 'classic' | 'sunset' | 'dark';
 
 export const ClassicColors = {
-  // Canvas & Backgrounds
-  background: '#F0F2FF',       // Soft indigo-tinted canvas
-  cardSurface: '#FFFFFF',
-  cardBackSurface: '#F8F9FF',  // Slightly cool back face
-  cardBorder: '#DDE1F5',       // Warmer indigo-tinted border
-  divider: '#ECEFFE',          // Indigo-tinted divider
-  inputBackground: '#F0F2FF',  // Matches canvas
+  // Canvas & Backgrounds (Google Keep Light UI)
+  background: '#F1F3F4',       // Google Keep clean light gray canvas
+  cardSurface: '#FFFFFF',      // Crisp white Keep note surface
+  cardBackSurface: '#FEF7E0',  // Google Keep warm butter-yellow note tint
+  cardBorder: '#E0E0E0',       // Material hairline border
+  divider: '#E8EAED',          // Google divider
+  inputBackground: '#F1F3F4',  // Search / input surface
 
   // Surface Variants
-  chipSurface: '#E8EAFF',      // Inactive chip background
-  surfaceElevated: '#EAECFF',  // Elevated surfaces (banners, metric boxes)
+  chipSurface: '#F1F3F4',      // Inactive chip background
+  surfaceElevated: '#FEEFC3',  // Google Keep warm yellow highlight
 
   // Typography
-  textPrimary: '#0F0F23',      // Deeper near-black with slight blue
-  textSecondary: '#5B6080',    // Muted blue-grey
-  textMuted: '#9498B8',        // Lighter muted
-  textUrdu: '#3730A3',         // Rich Indigo for Urdu Nastaliq
+  textPrimary: '#202124',      // Google Keep charcoal ink
+  textSecondary: '#5F6368',    // Google muted slate
+  textMuted: '#80868B',        // Subtle caption gray
+  textUrdu: '#174EA6',         // Crisp Google Blue for Urdu Nastaliq
   textWhite: '#FFFFFF',
 
-  // Brand Accent
-  accent: '#4F46E5',           // Indigo-600
-  accentLight: '#EEF2FF',      // Indigo-50
-  accentDark: '#4338CA',       // Indigo-700
-  accentBorder: '#C7D2FE',     // Indigo-200 border for tags & undo
+  // Brand Accent (Google Blue + Keep Amber accents)
+  accent: '#1A73E8',           // Google Blue 600
+  accentLight: '#E8F0FE',      // Google Blue 50
+  accentDark: '#1967D2',       // Google Blue 700
+  accentBorder: '#FDE293',     // Keep warm amber-yellow border
 
-  // Category Badges
-  categoryBadgeBg: '#EEF2FF',
-  categoryBadgeText: '#4F46E5',
+  // Category Badges (Google Keep warm yellow tag)
+  categoryBadgeBg: '#FEEFC3',
+  categoryBadgeText: '#B06000',
 
   // Gestures & Feedback
-  knowItGreen: '#059669',      // Richer emerald
-  knowItBg: 'rgba(5, 150, 105, 0.10)',
-  laterAmber: '#D97706',       // Deeper amber
-  laterBg: 'rgba(217, 119, 6, 0.10)',
-  starGold: '#F59E0B',
-  dangerRed: '#DC2626',
+  knowItGreen: '#1E8E3E',      // Google Green 600
+  knowItBg: 'rgba(30, 142, 62, 0.10)',
+  laterAmber: '#F9AB00',       // Google Keep Amber
+  laterBg: 'rgba(249, 171, 0, 0.12)',
+  starGold: '#FBBC04',         // Google Yellow Star
+  dangerRed: '#D93025',        // Google Red 600
 
   // Sync State
-  syncSuccess: '#059669',
-  syncPending: '#3B82F6',
-  syncOffline: '#9498B8',
+  syncSuccess: '#1E8E3E',
+  syncPending: '#1A73E8',
+  syncOffline: '#80868B',
 };
 
 export const ClassicShadows = {
   card: {
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.12,
-    shadowRadius: 28,
-    elevation: 6,
+    shadowColor: '#3C4043',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 4,
   },
   cardGhost: {
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
+    shadowColor: '#3C4043',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
     elevation: 2,
   },
   chip: {
-    shadowColor: '#4F46E5',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowColor: '#3C4043',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
     elevation: 1,
   },
 };
@@ -217,8 +217,8 @@ export const DarkShadows: ThemeShadows = {
 export const Themes = {
   classic: {
     id: 'classic' as const,
-    name: 'Classic Indigo',
-    description: 'Calm lavender & deep indigo',
+    name: 'Classic Keep',
+    description: 'Google Keep clean white & amber',
     colors: ClassicColors,
     shadows: ClassicShadows,
   },
