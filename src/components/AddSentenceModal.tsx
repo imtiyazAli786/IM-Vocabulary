@@ -44,7 +44,14 @@ export function AddSentenceModal({
 
   const handleTranslate = async () => {
     const trimmed = englishText.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      setErrorMessage('Please enter an English sentence first.');
+      return;
+    }
+    if (trimmed.length > 500) {
+      setErrorMessage('Sentence must be 500 characters or fewer.');
+      return;
+    }
 
     setIsLoading(true);
     setErrorMessage('');
@@ -63,9 +70,15 @@ export function AddSentenceModal({
   };
 
   const handleSave = async () => {
-    if (!englishText.trim()) return;
-
     const trimmed = englishText.trim();
+    if (!trimmed) {
+      setErrorMessage('Please enter an English sentence before saving.');
+      return;
+    }
+    if (trimmed.length > 500) {
+      setErrorMessage('Sentence must be 500 characters or fewer.');
+      return;
+    }
     const lower = trimmed.toLowerCase();
     let targetWord: string | undefined;
     if (lower.startsWith('what time')) targetWord = 'What time';

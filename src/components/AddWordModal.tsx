@@ -47,7 +47,14 @@ export function AddWordModal({
 
   const handleFetchAI = async () => {
     const trimmed = englishWord.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      setErrorMessage('Please enter an English word first.');
+      return;
+    }
+    if (trimmed.length > 100) {
+      setErrorMessage('Word must be 100 characters or fewer.');
+      return;
+    }
 
     setIsLoading(true);
     setErrorMessage('');
@@ -81,7 +88,15 @@ export function AddWordModal({
   };
 
   const handleSaveWord = async () => {
-    if (!englishWord.trim()) return;
+    const trimmed = englishWord.trim();
+    if (!trimmed) {
+      setErrorMessage('Please enter an English word before saving.');
+      return;
+    }
+    if (trimmed.length > 100) {
+      setErrorMessage('Word must be 100 characters or fewer.');
+      return;
+    }
 
     const finalWord: Word = {
       id: `word-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,

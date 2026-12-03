@@ -16,6 +16,7 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -131,6 +132,12 @@ export function SentencesScreen() {
   };
 
   const handleDelete = (id: string) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (window.confirm('Are you sure you want to delete this sentence?')) {
+        StorageRepository.deleteSentence(id).then(() => triggerLightHaptic());
+      }
+      return;
+    }
     Alert.alert('Delete Sentence', 'Are you sure you want to delete this sentence?', [
       { text: 'Cancel', style: 'cancel' },
       {

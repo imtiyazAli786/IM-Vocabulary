@@ -44,6 +44,9 @@ export function StatsScreen() {
   const [isSavedKey, setIsSavedKey] = useState(false);
   const [isSyncModalVisible, setIsSyncModalVisible] = useState(false);
   const [hapticsOn, setHapticsOn] = useState(isHapticsEnabled());
+  const [apiKeyMessage, setApiKeyMessage] = useState<string | null>(null);
+  const [backupJsonInput, setBackupJsonInput] = useState('');
+  const [backupStatus, setBackupStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadData = useCallback(async () => {
     const [s, w, key, provider, hapticSetting] = await Promise.all([
@@ -76,11 +79,48 @@ export function StatsScreen() {
   const handleSaveApiKey = async () => {
     triggerLightHaptic();
     const cleanKey = apiKeyInput.trim();
+    if (!cleanKey) {
+      setApiKeyMessage('Please enter a valid Gemini API key.');
+      return;
+    }
     await StorageRepository.setCustomApiKey(cleanKey);
     setGeminiApiKey(cleanKey);
     setIsSavedKey(true);
+    setApiKeyMessage('Gemini API key saved securely on-device.');
     triggerSuccessHaptic();
-    Alert.alert('Saved', 'Gemini API key updated successfully.');
+  };
+
+  const handleExportBackup = async () => {
+    triggerLightHaptic();
+    try {
+      const json = await StorageRepository.exportBackupJson();
+      setBackupJsonInput(json);
+      setBackupStatus({
+        type: 'success',
+        text: 'Backup generated below. Copy and save it somewhere safe.',
+      });
+      triggerSuccessHaptic();
+    } catch {
+      setBackupStatus({ type: 'error', text: 'Failed to generate backup.' });
+    }
+  };
+
+  const handleImportBackup = async () => {
+    triggerLightHaptic();
+    try {
+      const res = await StorageRepository.importBackupJson(backupJsonInput);
+      setBackupStatus({
+        type: 'success',
+        text: `Restored safely: ${res.wordsMerged} word(s) and ${res.sentencesMerged} sentence(s) merged.`,
+      });
+      await loadData();
+      triggerSuccessHaptic();
+    } catch (err) {
+      setBackupStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Invalid backup JSON.',
+      });
+    }
   };
 
   const handleSwitchModel = async (model: 'gemini' | 'mock') => {
@@ -320,6 +360,11 @@ export function StatsScreen() {
               <Text style={styles.helpText}>
                 Get your free API key at ai.google.dev. Used securely on-device only.
               </Text>
+              {apiKeyMessage ? (
+                <Text style={[styles.helpText, { color: colors.accent, fontWeight: '600' }]}>
+                  {apiKeyMessage}
+                </Text>
+              ) : null}
             </View>
           ) : (
             <Text style={styles.helpText}>
@@ -341,10 +386,67 @@ export function StatsScreen() {
               triggerLightHaptic();
               setIsSyncModalVisible(true);
             }}
+            accessibilityRole="button"
+            accessibilityLabel="Configure Multi-Device Sync"
           >
             <Ionicons name="cloud-outline" size={18} color={colors.textWhite} />
             <Text style={styles.syncModalButtonText}>Configure Multi-Device Sync</Text>
           </TouchableOpacity>
+        </View>
+
+        {/* Local Backup & Restore */}
+        <View style={styles.cardSection}>
+          <Text style={styles.sectionHeader}>BACKUP & RESTORE</Text>
+          <Text style={styles.syncCardDescription}>
+            Export your words, sentences, and streaks as JSON, or paste a saved backup to merge non-destructively.
+          </Text>
+
+          <View style={styles.backupButtonRow}>
+            <TouchableOpacity
+              style={styles.backupSecondaryButton}
+              onPress={handleExportBackup}
+              accessibilityRole="button"
+              accessibilityLabel="Export JSON backup"
+            >
+              <Ionicons name="download-outline" size={16} color={colors.accent} />
+              <Text style={styles.backupSecondaryText}>Export JSON</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.backupPrimaryButton}
+              onPress={handleImportBackup}
+              accessibilityRole="button"
+              accessibilityLabel="Restore JSON backup"
+            >
+              <Ionicons name="push-outline" size={16} color={colors.textWhite} />
+              <Text style={styles.backupPrimaryText}>Restore / Merge</Text>
+            </TouchableOpacity>
+          </View>
+
+          <TextInput
+            style={styles.backupTextArea}
+            placeholder="Exported JSON appears here, or paste a backup JSON to restore..."
+            placeholderTextColor={colors.textMuted}
+            value={backupJsonInput}
+            onChangeText={setBackupJsonInput}
+            multiline
+            numberOfLines={3}
+            accessibilityLabel="Backup JSON text"
+          />
+
+          {backupStatus ? (
+            <Text
+              style={[
+                styles.helpText,
+                {
+                  color: backupStatus.type === 'error' ? colors.dangerRed : colors.knowItGreen,
+                  fontWeight: '600',
+                },
+              ]}
+            >
+              {backupStatus.text}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -645,5 +747,56 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       fontSize: Typography.size.xs,
       color: colors.textSecondary,
       lineHeight: 16,
+    },
+    backupButtonRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginBottom: Spacing.sm,
+    },
+    backupSecondaryButton: {
+      flex: 1,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accentLight,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.accentBorder,
+      gap: 6,
+      paddingHorizontal: 12,
+    },
+    backupSecondaryText: {
+      fontSize: Typography.size.xs,
+      fontWeight: Typography.weight.bold,
+      color: colors.accent,
+    },
+    backupPrimaryButton: {
+      flex: 1,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accent,
+      borderRadius: 12,
+      gap: 6,
+      paddingHorizontal: 12,
+    },
+    backupPrimaryText: {
+      fontSize: Typography.size.xs,
+      fontWeight: Typography.weight.bold,
+      color: colors.textWhite,
+    },
+    backupTextArea: {
+      backgroundColor: colors.inputBackground,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      padding: Spacing.sm + 2,
+      minHeight: 72,
+      maxHeight: 120,
+      fontSize: 11,
+      color: colors.textPrimary,
+      textAlignVertical: 'top',
     },
   });

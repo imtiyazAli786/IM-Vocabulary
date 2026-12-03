@@ -24,3 +24,8 @@ All notable changes and autonomous engineering decisions during the production u
 - **Midnight Dark Theme (`src/core/theme/tokens.ts`, `src/core/theme/ThemeContext.tsx`, `App.tsx`, `src/screens/StatsScreen.tsx`)**: Added `DarkColors` and `DarkShadows` (`'dark'` theme) with WCAG-friendly high-contrast slate/indigo palette, dynamic `StatusBar` (`light` vs `dark`), and responsive wrapping theme switcher in `StatsScreen`.
 - **Accessibility & Touch Targets (`BottomTabBar.tsx`, `WordCard.tsx`, `SentenceCard.tsx`, `DeckScreen.tsx`)**: Added `accessibilityRole`, `accessibilityLabel`, and `accessibilityState` across tabs and card controls; enlarged icon buttons to `44x44` min touch targets.
 - **200% Font Scaling & Small Screen Safety (`WordCard.tsx`, `SentenceCard.tsx`)**: Wrapped card back faces in `ScrollView` so large font scales or compact screens never clip content.
+
+### Milestone 5 — Security, Input Validation, Cross-Platform Polish & Backup UI (P3)
+- **Input Validation (`src/components/AddWordModal.tsx`, `src/components/AddSentenceModal.tsx`)**: Added empty-state and length validation (`100` chars for words, `500` chars for sentences) with clear inline error messages.
+- **Web-Safe Confirmation & Feedback (`src/screens/SentencesScreen.tsx`, `src/screens/StatsScreen.tsx`)**: Added `window.confirm` fallback on Web for deleting sentences, and replaced `Alert.alert` on API key save with inline feedback.
+- **Backup & Restore UI (`src/screens/StatsScreen.tsx`)**: Added Export JSON and Restore/Merge JSON controls with validation and status messages.
