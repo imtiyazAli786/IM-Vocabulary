@@ -31,13 +31,15 @@ A high-performance, minimalist vocabulary learning application built with **Reac
 - Instant search across English words, Urdu translations, and parts of speech.
 - Filter by category, favorites, or words due for review today.
 
-### 🎨 4. Dual-Theme Engine (Classic Indigo & Sunset Energy)
+### 🎨 4. Triple-Theme Engine (Classic Indigo, Sunset Energy & Midnight Dark)
 - **Classic Indigo**: Calm lavender background (`#F0F2FF`), deep indigo accents (`#4F46E5`), and rich navy Urdu script.
 - **Sunset Energy**: Warm cream canvas (`#FFFBF5`), vibrant sunset orange accents (`#EA580C`), magenta category badges (`#DB2777`), and high-contrast burnt orange Urdu text.
+- **Midnight Dark**: Deep slate night mode (`#0F172A` / `#1E293B`), high-contrast off-white text, luminous indigo Urdu script, and dynamic light/dark status bar.
 - **One-Tap Switcher**: Change themes anytime in the Progress tab with immediate re-rendering and storage persistence.
 
-### ☁️ 5. Local-First with Automatic Cloud Sync
-- **100% Offline Capability**: Works without an internet connection using local SQLite/AsyncStorage and built-in dictionary.
+### 💾 5. Local-First, Backup/Restore & Automatic Cloud Sync
+- **100% Offline Capability**: Works without an internet connection using AsyncStorage and built-in dictionary.
+- **JSON Backup & Restore**: Export your words, sentences, and streaks as JSON, or restore/merge non-destructively from a saved backup in the Progress tab.
 - **Firebase Firestore Synchronization**: Automatically connects to hosted Firebase (`im-vocabulary-app`) whenever internet is available.
 - Syncs learning streaks, card reviews, deck progress, and custom additions across Android, iOS, and Web.
 
