@@ -40,6 +40,9 @@ export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
           <TouchableOpacity
             key={tab.key}
             style={styles.tabItem}
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected: isActive }}
             onPress={() => {
               if (!isActive) {
                 triggerLightHaptic();
@@ -53,7 +56,10 @@ export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
               size={22}
               color={isActive ? colors.accent : colors.textMuted}
             />
-            <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+            <Text
+              maxFontSizeMultiplier={1.4}
+              style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+            >
               {tab.label}
             </Text>
           </TouchableOpacity>

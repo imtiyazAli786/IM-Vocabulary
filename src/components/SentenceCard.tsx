@@ -16,6 +16,7 @@ import {
   Animated,
   PanResponder,
   useWindowDimensions,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { UserSentence } from '../features/sentences/types';
@@ -242,11 +243,22 @@ export function SentenceCard({
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity activeOpacity={0.9} onPress={toggleFlip} style={styles.bodyContainer}>
-          <Text style={styles.backEnglishQuote}>"{sentence.english}"</Text>
-          <View style={styles.divider} />
-          <Text style={styles.urduSentenceText}>{sentence.urduMeaning}</Text>
-        </TouchableOpacity>
+        <ScrollView
+          style={styles.backScroll}
+          contentContainerStyle={styles.bodyContainer}
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={toggleFlip}
+            accessibilityRole="button"
+            accessibilityLabel="Flip sentence card back to front"
+          >
+            <Text style={styles.backEnglishQuote}>"{sentence.english}"</Text>
+            <View style={styles.divider} />
+            <Text style={styles.urduSentenceText}>{sentence.urduMeaning}</Text>
+          </TouchableOpacity>
+        </ScrollView>
 
         <TouchableOpacity onPress={toggleFlip} style={styles.flipHintRow}>
           <Ionicons name="return-up-back-outline" size={14} color={colors.textMuted} />
@@ -304,9 +316,15 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       letterSpacing: 0.8,
     },
     iconButton: {
-      padding: 7,
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: 12,
       backgroundColor: colors.chipSurface,
+    },
+    backScroll: {
+      flex: 1,
     },
     iconButtonActive: {
       backgroundColor: colors.accentLight,

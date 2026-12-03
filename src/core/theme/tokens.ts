@@ -8,7 +8,7 @@
 
 import { Platform } from 'react-native';
 
-export type ThemeId = 'classic' | 'sunset';
+export type ThemeId = 'classic' | 'sunset' | 'dark';
 
 export const ClassicColors = {
   // Canvas & Backgrounds
@@ -146,6 +146,74 @@ export const SunsetShadows = {
   },
 };
 
+export const DarkColors: ThemeColors = {
+  // Canvas & Backgrounds
+  background: '#0F172A',       // Deep slate navy
+  cardSurface: '#1E293B',      // Elevated slate card
+  cardBackSurface: '#172033',  // Slightly deeper back face
+  cardBorder: '#334155',       // Crisp slate border
+  divider: '#293548',          // Subtle divider
+  inputBackground: '#0F172A',  // Input recessed canvas
+
+  // Surface Variants
+  chipSurface: '#273549',      // Inactive chip background
+  surfaceElevated: '#26334D',  // Elevated surface
+
+  // Typography
+  textPrimary: '#F8FAFC',      // High-contrast off-white
+  textSecondary: '#CBD5E1',    // Readable cool gray
+  textMuted: '#94A3B8',        // Muted slate
+  textUrdu: '#A5B4FC',         // Soft luminous indigo for Urdu Nastaliq
+  textWhite: '#FFFFFF',
+
+  // Brand Accent
+  accent: '#6366F1',           // Indigo-500 (high contrast on dark)
+  accentLight: 'rgba(99, 102, 241, 0.16)',
+  accentDark: '#818CF8',       // Indigo-400
+  accentBorder: 'rgba(129, 140, 248, 0.35)',
+
+  // Category Badges
+  categoryBadgeBg: 'rgba(99, 102, 241, 0.18)',
+  categoryBadgeText: '#A5B4FC',
+
+  // Gestures & Feedback
+  knowItGreen: '#34D399',
+  knowItBg: 'rgba(52, 211, 153, 0.14)',
+  laterAmber: '#FBBF24',
+  laterBg: 'rgba(251, 191, 36, 0.14)',
+  starGold: '#FBBF24',
+  dangerRed: '#F87171',
+
+  // Sync State
+  syncSuccess: '#34D399',
+  syncPending: '#60A5FA',
+  syncOffline: '#94A3B8',
+};
+
+export const DarkShadows: ThemeShadows = {
+  card: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.35,
+    shadowRadius: 28,
+    elevation: 8,
+  },
+  cardGhost: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  chip: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+};
+
 export const Themes = {
   classic: {
     id: 'classic' as const,
@@ -160,6 +228,13 @@ export const Themes = {
     description: 'Warm cream, bold orange & magenta',
     colors: SunsetColors,
     shadows: SunsetShadows,
+  },
+  dark: {
+    id: 'dark' as const,
+    name: 'Midnight Dark',
+    description: 'Deep slate night mode & crisp contrast',
+    colors: DarkColors,
+    shadows: DarkShadows,
   },
 };
 

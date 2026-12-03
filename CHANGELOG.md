@@ -19,3 +19,8 @@ All notable changes and autonomous engineering decisions during the production u
 ### Milestone 3 — Performance & Large Dataset Smoothness (P1)
 - **BrowseScreen Virtualization (`src/screens/BrowseScreen.tsx`)**: Memoized `renderItem`, `keyExtractor`, and row action handlers (`useCallback`), tuned `FlatList` batching (`initialNumToRender=15`, `maxToRenderPerBatch=15`, `windowSize=7`, `removeClippedSubviews` on Android), enlarged row action buttons to `44x44` min touch target, and added loading/error/retry states.
 - **SentencesScreen Notebook Tuning (`src/screens/SentencesScreen.tsx`)**: Added `FlatList` batching and `keyboardShouldPersistTaps="handled"` for smooth scrolling.
+
+### Milestone 4 — Dark Mode, Accessibility & 200% Font Scaling (P2)
+- **Midnight Dark Theme (`src/core/theme/tokens.ts`, `src/core/theme/ThemeContext.tsx`, `App.tsx`, `src/screens/StatsScreen.tsx`)**: Added `DarkColors` and `DarkShadows` (`'dark'` theme) with WCAG-friendly high-contrast slate/indigo palette, dynamic `StatusBar` (`light` vs `dark`), and responsive wrapping theme switcher in `StatsScreen`.
+- **Accessibility & Touch Targets (`BottomTabBar.tsx`, `WordCard.tsx`, `SentenceCard.tsx`, `DeckScreen.tsx`)**: Added `accessibilityRole`, `accessibilityLabel`, and `accessibilityState` across tabs and card controls; enlarged icon buttons to `44x44` min touch targets.
+- **200% Font Scaling & Small Screen Safety (`WordCard.tsx`, `SentenceCard.tsx`)**: Wrapped card back faces in `ScrollView` so large font scales or compact screens never clip content.

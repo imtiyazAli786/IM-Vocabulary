@@ -17,6 +17,7 @@ import {
   PanResponder,
   useWindowDimensions,
   Platform,
+  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Word, SwipeDirection } from '../features/words/types';
@@ -199,6 +200,8 @@ export function WordCard({
               onPress={handleAudioPress}
               style={[styles.iconButton, isPlayingAudio && styles.iconButtonActive]}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Pronounce ${word.english}`}
             >
               <Ionicons
                 name={isPlayingAudio ? 'volume-high' : 'volume-medium-outline'}
@@ -214,6 +217,9 @@ export function WordCard({
               }}
               style={styles.iconButton}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={word.isFavourite ? `Unfavourite ${word.english}` : `Favourite ${word.english}`}
+              accessibilityState={{ selected: word.isFavourite }}
             >
               <Ionicons
                 name={word.isFavourite ? 'star' : 'star-outline'}
@@ -270,30 +276,41 @@ export function WordCard({
           </TouchableOpacity>
         </View>
 
-        {/* Center: Full Sentence & Deep Meaning */}
-        <TouchableOpacity activeOpacity={0.9} onPress={toggleFlip} style={styles.backBody}>
-          <Text style={styles.backWordTitle}>{word.english}</Text>
-          <Text style={styles.backUrduTitle}>{word.urduMeaning}</Text>
+        {/* Center: Full Sentence & Deep Meaning (scrollable for 200% font scale & small screens) */}
+        <ScrollView
+          style={styles.backScroll}
+          contentContainerStyle={styles.backBody}
+          showsVerticalScrollIndicator={false}
+        >
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={toggleFlip}
+            accessibilityRole="button"
+            accessibilityLabel="Flip card back to front"
+          >
+            <Text style={styles.backWordTitle}>{word.english}</Text>
+            <Text style={styles.backUrduTitle}>{word.urduMeaning}</Text>
 
-          <View style={styles.divider} />
+            <View style={styles.divider} />
 
-          <Text style={styles.sectionLabel}>EXAMPLE SENTENCE</Text>
-          <Text style={styles.exampleSentenceText}>
-            "{word.exampleSentence || 'No example sentence provided yet.'}"
-          </Text>
+            <Text style={styles.sectionLabel}>EXAMPLE SENTENCE</Text>
+            <Text style={styles.exampleSentenceText}>
+              "{word.exampleSentence || 'No example sentence provided yet.'}"
+            </Text>
 
-          {/* Spaced Repetition Meta */}
-          <View style={styles.sm2BadgeRow}>
-            <View style={styles.sm2Badge}>
-              <Text style={styles.sm2BadgeLabel}>Interval</Text>
-              <Text style={styles.sm2BadgeValue}>{word.intervalDays}d</Text>
+            {/* Spaced Repetition Meta */}
+            <View style={styles.sm2BadgeRow}>
+              <View style={styles.sm2Badge}>
+                <Text style={styles.sm2BadgeLabel}>Interval</Text>
+                <Text style={styles.sm2BadgeValue}>{word.intervalDays}d</Text>
+              </View>
+              <View style={styles.sm2Badge}>
+                <Text style={styles.sm2BadgeLabel}>Repetitions</Text>
+                <Text style={styles.sm2BadgeValue}>{word.repetitions}</Text>
+              </View>
             </View>
-            <View style={styles.sm2Badge}>
-              <Text style={styles.sm2BadgeLabel}>Repetitions</Text>
-              <Text style={styles.sm2BadgeValue}>{word.repetitions}</Text>
-            </View>
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </ScrollView>
 
         {/* Bottom Hint */}
         <TouchableOpacity onPress={toggleFlip} style={styles.flipHintRow}>
@@ -357,9 +374,15 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       gap: 10,
     },
     iconButton: {
-      padding: 7,
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: 12,
       backgroundColor: colors.chipSurface,
+    },
+    backScroll: {
+      flex: 1,
     },
     iconButtonActive: {
       backgroundColor: colors.accentLight,

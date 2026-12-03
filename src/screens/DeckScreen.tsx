@@ -247,6 +247,8 @@ export function DeckScreen() {
           <SyncStatusChip />
           <TouchableOpacity
             style={styles.addWordButton}
+            accessibilityRole="button"
+            accessibilityLabel="Add new vocabulary word"
             onPress={() => {
               triggerLightHaptic();
               setIsAddWordVisible(true);
@@ -432,9 +434,9 @@ const createStyles = (colors: ThemeColors) =>
       gap: Spacing.sm,
     },
     addWordButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       backgroundColor: colors.surfaceElevated,
       alignItems: 'center',
       justifyContent: 'center',

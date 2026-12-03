@@ -14,6 +14,7 @@ interface ThemeContextType {
   colors: ThemeColors;
   shadows: ThemeShadows;
   isSunset: boolean;
+  isDark: boolean;
   setThemeId: (id: ThemeId) => Promise<void>;
   toggleTheme: () => Promise<void>;
 }
@@ -25,6 +26,7 @@ export const ThemeContext = createContext<ThemeContextType>({
   colors: defaultTheme.colors,
   shadows: defaultTheme.shadows,
   isSunset: false,
+  isDark: false,
   setThemeId: async () => {},
   toggleTheme: async () => {},
 });
@@ -33,11 +35,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeId, setThemeState] = useState<ThemeId>('classic');
 
   useEffect(() => {
-    AsyncStorage.getItem(THEME_STORAGE_KEY).then((saved) => {
-      if (saved === 'classic' || saved === 'sunset') {
-        setThemeState(saved);
-      }
-    });
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((saved) => {
+        if (saved === 'classic' || saved === 'sunset' || saved === 'dark') {
+          setThemeState(saved);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const setThemeId = useCallback(async (id: ThemeId) => {
@@ -46,7 +50,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(async () => {
-    const next: ThemeId = themeId === 'classic' ? 'sunset' : 'classic';
+    const order: ThemeId[] = ['classic', 'sunset', 'dark'];
+    const next = order[(order.indexOf(themeId) + 1) % order.length];
     setThemeState(next);
     await AsyncStorage.setItem(THEME_STORAGE_KEY, next);
   }, [themeId]);
@@ -58,6 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     colors: activeTheme.colors,
     shadows: activeTheme.shadows,
     isSunset: themeId === 'sunset',
+    isDark: themeId === 'dark',
     setThemeId,
     toggleTheme,
   };

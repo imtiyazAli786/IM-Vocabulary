@@ -26,12 +26,12 @@ import { syncService } from './src/core/sync/syncService';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AppMain() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [activeTab, setActiveTab] = useState<TabType>('cards');
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <View style={styles.content}>
         {activeTab === 'cards' && <DeckScreen />}

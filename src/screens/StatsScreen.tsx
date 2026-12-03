@@ -150,7 +150,7 @@ export function StatsScreen() {
         <View style={styles.cardSection}>
           <Text style={styles.sectionHeader}>COLOR THEME</Text>
           <Text style={styles.themeSubtitle}>
-            Switch instantly between Classic Indigo and vibrant Sunset Energy
+            Switch instantly between Classic Indigo, Sunset Energy, and Midnight Dark
           </Text>
 
           <View style={styles.themeGrid}>
@@ -162,6 +162,9 @@ export function StatsScreen() {
               ]}
               onPress={() => handleSelectTheme('classic')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Classic Indigo theme"
+              accessibilityState={{ selected: themeId === 'classic' }}
             >
               <View style={styles.themeHeaderRow}>
                 <View style={[styles.swatchCircle, { backgroundColor: '#F0F2FF', borderColor: '#4F46E5' }]}>
@@ -185,6 +188,9 @@ export function StatsScreen() {
               ]}
               onPress={() => handleSelectTheme('sunset')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Sunset Energy theme"
+              accessibilityState={{ selected: themeId === 'sunset' }}
             >
               <View style={styles.themeHeaderRow}>
                 <View style={[styles.swatchCircle, { backgroundColor: '#FFFBF5', borderColor: '#EA580C' }]}>
@@ -198,6 +204,32 @@ export function StatsScreen() {
               </View>
               <Text style={styles.themeOptionTitle}>Sunset Energy</Text>
               <Text style={styles.themeOptionDesc}>Warm cream, orange & magenta</Text>
+            </TouchableOpacity>
+
+            {/* Midnight Dark Theme Option */}
+            <TouchableOpacity
+              style={[
+                styles.themeOptionCard,
+                themeId === 'dark' && styles.themeOptionCardActive,
+              ]}
+              onPress={() => handleSelectTheme('dark')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Midnight Dark theme"
+              accessibilityState={{ selected: themeId === 'dark' }}
+            >
+              <View style={styles.themeHeaderRow}>
+                <View style={[styles.swatchCircle, { backgroundColor: '#0F172A', borderColor: '#6366F1' }]}>
+                  <View style={[styles.swatchInner, { backgroundColor: '#6366F1' }]} />
+                </View>
+                {themeId === 'dark' && (
+                  <View style={[styles.activeCheckBadge, { backgroundColor: colors.accent }]}>
+                    <Ionicons name="checkmark" size={14} color="#FFF" />
+                  </View>
+                )}
+              </View>
+              <Text style={styles.themeOptionTitle}>Midnight Dark</Text>
+              <Text style={styles.themeOptionDesc}>Deep slate night mode</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -435,10 +467,13 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
     },
     themeGrid: {
       flexDirection: 'row',
-      gap: 12,
+      flexWrap: 'wrap',
+      gap: 10,
     },
     themeOptionCard: {
-      flex: 1,
+      flexGrow: 1,
+      flexBasis: '30%',
+      minWidth: 100,
       backgroundColor: colors.chipSurface,
       borderRadius: 16,
       padding: Spacing.md,
