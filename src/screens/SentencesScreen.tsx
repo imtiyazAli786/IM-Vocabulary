@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,6 +35,8 @@ type ViewMode = 'cards' | 'list';
 export function SentencesScreen() {
   const { colors, shadows } = useTheme();
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows]);
+  const { width: windowWidth } = useWindowDimensions();
+  const isWide = windowWidth >= 768;
 
   const [sentences, setSentences] = useState<UserSentence[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -342,6 +345,9 @@ export function SentencesScreen() {
       ) : (
         /* ================= NOTEBOOK LIST MODE ================= */
         <FlatList
+          key={isWide ? 'notebook-grid-2' : 'notebook-list-1'}
+          numColumns={isWide ? 2 : 1}
+          columnWrapperStyle={isWide ? styles.gridRow : undefined}
           data={filteredSentences}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
@@ -358,7 +364,7 @@ export function SentencesScreen() {
             </View>
           }
           renderItem={({ item, index }) => (
-            <View style={styles.sentenceCard}>
+            <View style={[styles.sentenceCard, isWide && styles.sentenceCardGrid]}>
               <View style={styles.cardHeader}>
                 <View style={styles.badgeRow}>
                   <View style={styles.numberBadge}>
@@ -380,6 +386,8 @@ export function SentencesScreen() {
                   <TouchableOpacity
                     style={[styles.audioButton, playingId === item.id && styles.audioButtonActive]}
                     onPress={() => handleAudioPress(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Pronounce sentence ${index + 1}`}
                   >
                     <Ionicons
                       name={playingId === item.id ? 'volume-high' : 'volume-medium-outline'}
@@ -388,7 +396,12 @@ export function SentencesScreen() {
                     />
                   </TouchableOpacity>
 
-                  <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item.id)}>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDelete(item.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete sentence ${index + 1}`}
+                  >
                     <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
                   </TouchableOpacity>
                 </View>
@@ -685,16 +698,27 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       fontWeight: Typography.weight.bold,
     },
     listContent: {
-      padding: Spacing.lg,
-      gap: Spacing.md,
+      paddingHorizontal: Spacing.lg,
+      paddingTop: Spacing.sm,
+      paddingBottom: Spacing.xxl,
+      gap: 12,
+      maxWidth: 1040,
+      width: '100%',
+      alignSelf: 'center',
+    },
+    gridRow: {
+      gap: 12,
     },
     sentenceCard: {
       backgroundColor: colors.cardSurface,
-      borderRadius: 20,
-      padding: Spacing.md + 4,
+      borderRadius: 16,
+      padding: 14,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       ...shadows.chip,
+    },
+    sentenceCardGrid: {
+      flex: 1,
     },
     cardHeader: {
       flexDirection: 'row',
@@ -749,7 +773,10 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       gap: 6,
     },
     audioButton: {
-      padding: 7,
+      minWidth: 40,
+      minHeight: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: 10,
       backgroundColor: colors.chipSurface,
     },
@@ -757,18 +784,21 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) =>
       backgroundColor: colors.accentLight,
     },
     deleteButton: {
-      padding: 6,
+      minWidth: 40,
+      minHeight: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     englishText: {
       fontSize: Typography.size.md,
       fontWeight: Typography.weight.semibold,
       color: colors.textPrimary,
-      lineHeight: 23,
+      lineHeight: 22,
     },
     divider: {
-      height: 1.5,
+      height: 1,
       backgroundColor: colors.divider,
-      marginVertical: Spacing.sm + 2,
+      marginVertical: 8,
     },
     urduText: {
       fontSize: 20,
