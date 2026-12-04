@@ -81,8 +81,11 @@ export function WordCard({
   const { colors, shadows } = useTheme();
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows]);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const isMobile = windowWidth < 768;
   const cardWidth = Math.min(windowWidth - 28, 440);
-  const cardHeight = Math.min(windowHeight * 0.65, 540);
+  const cardHeight = isMobile
+    ? Math.min(windowHeight * 0.72, 640)
+    : Math.min(windowHeight * 0.65, 560);
   const windowHeightRef = useRef(windowHeight);
   windowHeightRef.current = windowHeight;
 

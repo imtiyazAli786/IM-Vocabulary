@@ -1,6 +1,6 @@
 {
-  "name": "LexiCard — IM-VOCABULARY",
-  "short_name": "LexiCard",
+  "name": "IM-Vocabulary",
+  "short_name": "IM-Vocabulary",
   "description": "Minimalist English-Urdu spaced repetition vocabulary flashcards.",
   "start_url": "/",
   "display": "standalone",

@@ -237,7 +237,7 @@ export function DeckScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.appTitle}>LexiCard</Text>
+          <Text style={styles.appTitle}>IM-Vocabulary</Text>
           <View style={styles.streakBadge}>
             <Text style={styles.streakEmoji}>🔥</Text>
             <Text style={styles.streakText}>{stats?.streak ?? 1}</Text>
@@ -356,18 +356,14 @@ export function DeckScreen() {
       {/* Bottom Footer Row */}
       {!isDeckFinished && filteredDeck.length > 0 ? (
         <View style={styles.footerRow}>
-          <View style={styles.statsPillRow}>
-            <View style={[styles.miniStatBadge, { backgroundColor: colors.knowItBg, borderColor: colors.knowItGreen }]}>
-              <Text style={[styles.miniStatText, { color: colors.knowItGreen }]}>✓ {knownCount}</Text>
-            </View>
-            <View style={styles.counterBox}>
-              <Text style={styles.counterText}>
-                {currentIndex + 1} / {filteredDeck.length}
-              </Text>
-            </View>
-            <View style={[styles.miniStatBadge, { backgroundColor: colors.laterBg, borderColor: colors.laterAmber }]}>
-              <Text style={[styles.miniStatText, { color: colors.laterAmber }]}>↻ {laterCount}</Text>
-            </View>
+          <View style={styles.statsRow}>
+            <Text style={[styles.miniStatText, { color: colors.knowItGreen }]}>✓ {knownCount}</Text>
+            <Text style={styles.statDot}>·</Text>
+            <Text style={styles.counterText}>
+              {filteredDeck.length - currentIndex} left
+            </Text>
+            <Text style={styles.statDot}>·</Text>
+            <Text style={[styles.miniStatText, { color: colors.laterAmber }]}>↻ {laterCount}</Text>
           </View>
 
           {lastSwiped ? (
@@ -377,7 +373,7 @@ export function DeckScreen() {
               accessibilityRole="button"
               accessibilityLabel="Undo last swipe"
             >
-              <Ionicons name="arrow-undo-outline" size={16} color={colors.accent} />
+              <Ionicons name="arrow-undo-outline" size={14} color={colors.accent} />
               <Text style={styles.undoText}>Undo</Text>
             </TouchableOpacity>
           ) : null}
@@ -460,7 +456,8 @@ const createStyles = (colors: ThemeColors) =>
       borderColor: colors.cardBorder,
     },
     categoryRowContainer: {
-      paddingVertical: Spacing.sm,
+      paddingTop: Spacing.md,
+      paddingBottom: Spacing.xs,
     },
     categoryRow: {
       paddingHorizontal: Spacing.lg,
@@ -511,49 +508,36 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       position: 'relative',
       paddingHorizontal: Spacing.lg,
-      paddingVertical: Spacing.sm,
-      minHeight: 44,
+      paddingVertical: Spacing.xs + 2,
+      minHeight: 36,
     },
-    statsPillRow: {
+    statsRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 10,
     },
-    miniStatBadge: {
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 50,
-      borderWidth: 1,
+    statDot: {
+      fontSize: 12,
+      color: colors.textMuted,
+      fontWeight: Typography.weight.bold,
     },
     miniStatText: {
       fontSize: Typography.size.xs,
       fontWeight: Typography.weight.bold,
     },
-    counterBox: {
-      backgroundColor: colors.cardSurface,
-      paddingHorizontal: 12,
-      paddingVertical: 5,
-      borderRadius: 50,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-    },
     counterText: {
       fontSize: Typography.size.xs,
-      color: colors.accent,
-      fontWeight: Typography.weight.bold,
+      color: colors.textSecondary,
+      fontWeight: Typography.weight.semibold,
     },
     undoButton: {
       position: 'absolute',
-      right: Spacing.xl,
+      right: Spacing.lg,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.accentLight,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 50,
-      gap: 5,
-      borderWidth: 1,
-      borderColor: colors.accentBorder,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      gap: 4,
     },
     undoText: {
       fontSize: Typography.size.xs,
