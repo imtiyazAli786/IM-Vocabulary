@@ -12,7 +12,7 @@
     "android": {
       "package": "com.imtiyazali.imvocabulary",
       "adaptiveIcon": {
-        "backgroundColor": "#1F2937",
+        "backgroundColor": "#F8F9FA",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
